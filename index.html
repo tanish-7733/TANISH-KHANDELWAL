@@ -74,19 +74,15 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 @media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
 .wa{right:max(18px,env(safe-area-inset-right,0px))}
 
-#instagram .ig{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;padding:36px;border-radius:32px;border:1px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,#ff8a3d,#ff4fd8,#8b5cff) border-box;overflow:hidden}
+#instagram .ig{position:relative;display:grid;grid-template-columns:1fr;gap:32px;align-items:center;padding:44px 40px;border-radius:32px;border:1px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,#ff8a3d,#ff4fd8,#8b5cff) border-box;overflow:hidden}
 #instagram .ig::before{content:"";position:absolute;width:520px;height:520px;right:-160px;top:-200px;border-radius:50%;background:radial-gradient(circle,#ff4fd855,transparent 65%);pointer-events:none}
 .ig>*{position:relative;min-width:0}
 .ig-top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
 .ig-av{width:68px;height:68px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a3d,#ff4fd8,#8b5cff);flex:none}
 .ig-av span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--bg);font:800 20px Unbounded,system-ui,sans-serif}
 .ig-handle{font:800 clamp(18px,3.2vw,26px) Unbounded,system-ui,sans-serif;overflow-wrap:anywhere}
-.ig-copy p{color:var(--mut);max-width:440px;margin-bottom:24px}
-.ig-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ig-tiles a{display:block;aspect-ratio:9/16;border-radius:16px;overflow:hidden;border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
-.ig-tiles a:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 0 0 2px #ff4fd8,0 0 30px #8b5cff88}
-.ig-tiles img{width:100%;height:100%;object-fit:cover;display:block}
-@media(max-width:760px){#instagram .ig{grid-template-columns:1fr;padding:24px}}
+.ig-copy p{color:var(--mut);max-width:520px;margin-bottom:24px}
+@media(max-width:760px){#instagram .ig{padding:28px 22px}}
 </style>
 </head>
 <body>
@@ -139,7 +135,6 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 <div class="ig-copy"><div class="ig-top"><div class="ig-av"><span>TK</span></div><div><div class="tag" style="margin-bottom:8px">Instagram</div><div class="ig-handle" id="ig-handle">@</div></div></div>
 <p>New reels, shoots and behind-the-scenes land here first. Follow along and see what I'm making next.</p>
 <a class="btn p" id="ig-link" target="_blank" rel="noopener">Open Instagram ↗</a></div>
-<div class="ig-tiles" id="ig-tiles"></div>
 </div></div></section>
 
 <section id="contact"><div class="w"><h2>Let's make something</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
@@ -264,10 +259,6 @@ Object.entries(KIT).forEach(([name, items]) => {
   const url = "https://www.instagram.com/" + ME.instagram + "/";
   $("#ig-handle").textContent = "@" + ME.instagram;
   $("#ig-link").href = url;
-  VIDEOS.filter(v => !v.wide && v.thumb).slice(0,3).forEach(v => {
-    const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", v.title + " on Instagram");
-    const i = el("img"); i.src = v.thumb; i.alt = ""; i.loading = "lazy"; a.append(i); $("#ig-tiles").append(a);
-  });
 })();
 
 function whatsapp(text){
