@@ -73,11 +73,25 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 .v{border-radius:24px;transition:box-shadow .25s}.v:hover{box-shadow:0 0 0 2px #ff4fd8,0 0 34px #8b5cff99}
 @media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
 .wa{right:max(18px,env(safe-area-inset-right,0px))}
+
+#instagram .ig{position:relative;display:grid;grid-template-columns:1.1fr 1fr;gap:32px;align-items:center;padding:36px;border-radius:32px;border:1px solid transparent;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(120deg,#ff8a3d,#ff4fd8,#8b5cff) border-box;overflow:hidden}
+#instagram .ig::before{content:"";position:absolute;width:520px;height:520px;right:-160px;top:-200px;border-radius:50%;background:radial-gradient(circle,#ff4fd855,transparent 65%);pointer-events:none}
+.ig>*{position:relative;min-width:0}
+.ig-top{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+.ig-av{width:68px;height:68px;border-radius:50%;padding:3px;background:linear-gradient(135deg,#ff8a3d,#ff4fd8,#8b5cff);flex:none}
+.ig-av span{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--bg);font:800 20px Unbounded,system-ui,sans-serif}
+.ig-handle{font:800 clamp(18px,3.2vw,26px) Unbounded,system-ui,sans-serif;overflow-wrap:anywhere}
+.ig-copy p{color:var(--mut);max-width:440px;margin-bottom:24px}
+.ig-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ig-tiles a{display:block;aspect-ratio:9/16;border-radius:16px;overflow:hidden;border:1px solid var(--line);transition:transform .25s,box-shadow .25s}
+.ig-tiles a:hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 0 0 2px #ff4fd8,0 0 30px #8b5cff88}
+.ig-tiles img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:760px){#instagram .ig{grid-template-columns:1fr;padding:24px}}
 </style>
 </head>
 <body>
 
-<nav><div class="w"><b class="big" style="font-size:20px;color:var(--ink)">TK<span style="color:var(--a)">.</span></b><div><a href="#work">Work</a><a href="#services">Services</a><a href="#brands">Brands</a><a href="#toolkit">Toolkit</a></div><a class="btn p" href="#contact">Hire me</a></div></nav>
+<nav><div class="w"><b class="big" style="font-size:20px;color:var(--ink)">TK<span style="color:var(--a)">.</span></b><div><a href="#work">Work</a><a href="#services">Services</a><a href="#brands">Brands</a><a href="#instagram">Instagram</a><a href="#toolkit">Toolkit</a></div><a class="btn p" href="#contact">Hire me</a></div></nav>
 
 <header><div class="w">
 <div class="tag">Content Creator · Shoot Director · Reel Maker</div>
@@ -121,6 +135,13 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 
 <section id="toolkit"><div class="w"><h2>Toolkit</h2><div class="grid" id="kit"></div></div></section>
 
+<section id="instagram"><div class="w"><div class="ig">
+<div class="ig-copy"><div class="ig-top"><div class="ig-av"><span>TK</span></div><div><div class="tag" style="margin-bottom:8px">Instagram</div><div class="ig-handle" id="ig-handle">@</div></div></div>
+<p>New reels, shoots and behind-the-scenes land here first. Follow along and see what I'm making next.</p>
+<a class="btn p" id="ig-link" target="_blank" rel="noopener">Open Instagram ↗</a></div>
+<div class="ig-tiles" id="ig-tiles"></div>
+</div></div></section>
+
 <section id="contact"><div class="w"><h2>Let's make something</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
 <div class="card"><h3>Talk directly</h3><p>Share your idea and timeline.</p><div class="row" style="margin-top:18px" id="links"></div></div>
 <form class="card" id="form">
@@ -141,7 +162,7 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 const ME = {
   whatsapp: "918279139501",   // country code + number, digits only, e.g. 91XXXXXXXXXX
   email: "",
-  instagram: "",  // handle without @
+  instagram: "ta.nish_7733",  // handle without @
   linkedin: ""    // full profile URL
 };
 
@@ -151,12 +172,12 @@ const ME = {
    thumb: optional image URL (leave "" for automatic)
    wide: true for landscape (16:9) videos */
 const VIDEOS = [
-  {title:"Brand reel", cat:"Brand", type:"drive", id:"", thumb:""},
+  {title:"Brand reel", cat:"Brand", type:"drive", id:"", thumb:"thumbs/brand-reel.jpg"},
   {title:"Food reel", cat:"Food", type:"cloudinary", id:"videos/food-reel.mp4", thumb:"thumbs/food-reel.jpg"},
-  {title:"Product reel", cat:"Product", type:"cloudinary", id:"", thumb:""},
-  {title:"Travel reel", cat:"Travel", type:"drive", id:"", thumb:""},
+  {title:"Product reel", cat:"Product", type:"drive", id:"1qQvGMmNHm_5sezLIjqVkWOSK_-9GyD3_", thumb:"thumbs/product-reel.jpg"},
+  {title:"Travel reel", cat:"Travel", type:"drive", id:"1eZEAFqN6vIXbr1ARWpGxfGvFEBvj7vGE", thumb:"thumbs/travel-reel.jpg"},
   {title:"Event aftermovie", cat:"Events", type:"drive", id:"1NDkjkB4ohQ64F8ZuqbhbngROmJXzJyd2", thumb:"thumbs/event-aftermovie.jpg", wide:true},
-  {title:"Event aftermovie 2", cat:"Events", type:"drive", id:"", thumb:"", wide:true},
+  {title:"Event aftermovie 2", cat:"Events", type:"drive", id:"1rf-C2a7cokCW80at-Q9WPvBMdSROntKX", thumb:"thumbs/event-aftermovie-2.jpg", wide:true},
   {title:"Music video", cat:"Music", type:"drive", id:"19e2A-XR94Jy6xhbrmYCyfLyinwy-Lh4Z", thumb:"thumbs/music-video.jpg", wide:true},
   {title:"Short film", cat:"Films", type:"drive", id:"1pqtnV1RqN8DKH6hADRBqYDysDFWDaTxe", thumb:"thumbs/short-film.jpg", wide:true}
 ];
@@ -237,6 +258,17 @@ Object.entries(KIT).forEach(([name, items]) => {
   if (!url) return;
   const a = el("a","btn",label); a.href = url; a.target = "_blank"; a.rel = "noopener"; $("#links").append(a);
 });
+
+(function(){
+  if (!ME.instagram) { $("#instagram").hidden = true; return; }
+  const url = "https://www.instagram.com/" + ME.instagram + "/";
+  $("#ig-handle").textContent = "@" + ME.instagram;
+  $("#ig-link").href = url;
+  VIDEOS.filter(v => !v.wide && v.thumb).slice(0,3).forEach(v => {
+    const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.setAttribute("aria-label", v.title + " on Instagram");
+    const i = el("img"); i.src = v.thumb; i.alt = ""; i.loading = "lazy"; a.append(i); $("#ig-tiles").append(a);
+  });
+})();
 
 function whatsapp(text){
   if (!ME.whatsapp) return alert("WhatsApp number is not added yet.");
