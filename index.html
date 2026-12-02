@@ -162,6 +162,9 @@ const ME = {
   linkedin: ""    // full profile URL
 };
 
+/* Google Analytics 4 Measurement ID, e.g. "G-ABCDE12345". Leave "" to switch tracking off. */
+const GA_ID = "";
+
 /* type: "drive" -> id = the part between /d/ and /view in the share link
           (set sharing to "Anyone with the link")
    type: "cloudinary" -> id = full video URL ending in .mp4 (a relative path like videos/x.mp4 also works)
@@ -188,6 +191,28 @@ const KIT = {
   "Lighting & audio": ["LED lights","Natural light","External mic"]
 };
 /* ========================================== */
+
+/* ---- visitor analytics (Google Analytics 4) ---- */
+window.dataLayer = window.dataLayer || [];
+function gtag(){ dataLayer.push(arguments); }
+function track(name, params){ if (GA_ID) gtag("event", name, params || {}); }
+if (GA_ID) {
+  const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID; document.head.append(g);
+  gtag("js", new Date()); gtag("config", GA_ID);
+}
+document.addEventListener("click", e => {
+  const a = e.target.closest("a"); if (!a || !a.href) return;
+  if (a.href.includes("wa.me")) track("whatsapp_click");
+  else if (a.href.includes("instagram.com")) track("instagram_click");
+  else if (a.href.startsWith("mailto:")) track("email_click");
+  else if (a.href.includes("linkedin.com")) track("linkedin_click");
+});
+if ("IntersectionObserver" in window) {
+  const seen = new Set(), io = new IntersectionObserver(es => es.forEach(en => {
+    if (en.isIntersecting && !seen.has(en.target.id)) { seen.add(en.target.id); track("section_view", { section: en.target.id }); }
+  }), { threshold: .4 });
+  document.querySelectorAll("section[id]").forEach(x => io.observe(x));
+}
 
 const $ = s => document.querySelector(s);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -218,6 +243,7 @@ function draw(cat){
 
 function open_(v){
   if (!v.id) return;
+  track("video_play", { video_title: v.title, video_category: v.cat });
   const m = el(v.type === "drive" ? "iframe" : "video");
   if (v.type === "drive") { m.src = "https://drive.google.com/file/d/" + v.id + "/preview"; m.allow = "autoplay; fullscreen"; m.allowFullscreen = true; m.title = v.title; }
   else { m.src = v.id; m.controls = true; m.autoplay = true; m.playsInline = true; }
@@ -230,7 +256,7 @@ $("#player").addEventListener("close", () => $("#screen").replaceChildren());
 
 ["All", ...new Set(VIDEOS.map(v => v.cat))].forEach((c,n) => {
   const b = el("button", "f" + (n ? "" : " on"), c);
-  b.onclick = () => { document.querySelectorAll(".f").forEach(x => x.classList.toggle("on", x === b)); draw(c); };
+  b.onclick = () => { document.querySelectorAll(".f").forEach(x => x.classList.toggle("on", x === b)); draw(c); track("filter_select", { category: c }); };
   $("#filters").append(b);
 });
 draw("All");
@@ -269,6 +295,7 @@ function whatsapp(text){
 $("#wa").href = "https://wa.me/" + ME.whatsapp + "?text=" + encodeURIComponent("Hi Tanish, I'd like to discuss a project.");
 $("#form").onsubmit = e => {
   e.preventDefault();
+  track("form_submit", { project_type: new FormData(e.target).get("Project Type") || "" });
   const text = "New project inquiry\n" + [...new FormData(e.target)].map(([k,v]) => k + ": " + (v || "-")).join("\n");
   if (e.submitter && e.submitter.value === "mail") {
     if (!ME.email) return alert("Email is not added yet.");
