@@ -162,8 +162,8 @@ const ME = {
   linkedin: ""    // full profile URL
 };
 
-/* Google Analytics 4 Measurement ID, e.g. "G-ABCDE12345". Leave "" to switch tracking off. */
-const GA_ID = "";
+/* Google Tag Manager container ID. Leave "" to switch tracking off. */
+const GTM_ID = "GTM-WLQ3NNG5";
 
 /* type: "drive" -> id = the part between /d/ and /view in the share link
           (set sharing to "Anyone with the link")
@@ -192,13 +192,12 @@ const KIT = {
 };
 /* ========================================== */
 
-/* ---- visitor analytics (Google Analytics 4) ---- */
+/* ---- visitor analytics (Google Tag Manager) ---- */
 window.dataLayer = window.dataLayer || [];
-function gtag(){ dataLayer.push(arguments); }
-function track(name, params){ if (GA_ID) gtag("event", name, params || {}); }
-if (GA_ID) {
-  const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID; document.head.append(g);
-  gtag("js", new Date()); gtag("config", GA_ID);
+function track(name, params){ if (GTM_ID) dataLayer.push(Object.assign({ event: name }, params || {})); }
+if (GTM_ID) {
+  dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+  const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtm.js?id=" + GTM_ID; document.head.append(g);
 }
 document.addEventListener("click", e => {
   const a = e.target.closest("a"); if (!a || !a.href) return;
