@@ -162,8 +162,10 @@ const ME = {
   linkedin: ""    // full profile URL
 };
 
-/* Google Tag Manager container ID. Leave "" to switch tracking off. */
-const GTM_ID = "GTM-WLQ3NNG5";
+/* Google Analytics 4 Measurement ID. Leave "" to switch tracking off.
+   Use GTM_ID instead only if you manage tags in Google Tag Manager (not both, or visits count twice). */
+const GA_ID = "G-9283MM2DY2";
+const GTM_ID = "";
 
 /* type: "drive" -> id = the part between /d/ and /view in the share link
           (set sharing to "Anyone with the link")
@@ -194,7 +196,15 @@ const KIT = {
 
 /* ---- visitor analytics (Google Tag Manager) ---- */
 window.dataLayer = window.dataLayer || [];
-function track(name, params){ if (GTM_ID) dataLayer.push(Object.assign({ event: name }, params || {})); }
+function gtag(){ dataLayer.push(arguments); }
+function track(name, params){
+  if (GA_ID) gtag("event", name, params || {});
+  else if (GTM_ID) dataLayer.push(Object.assign({ event: name }, params || {}));
+}
+if (GA_ID) {
+  const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID; document.head.append(g);
+  gtag("js", new Date()); gtag("config", GA_ID);
+}
 if (GTM_ID) {
   dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
   const g = document.createElement("script"); g.async = true; g.src = "https://www.googletagmanager.com/gtm.js?id=" + GTM_ID; document.head.append(g);
