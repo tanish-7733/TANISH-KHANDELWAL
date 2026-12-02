@@ -84,6 +84,13 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 .ig-handle{font:800 clamp(18px,3.2vw,26px) Unbounded,system-ui,sans-serif;overflow-wrap:anywhere}
 .ig-copy p{color:var(--mut);max-width:520px;margin-bottom:24px}
 @media(max-width:760px){#instagram .ig{padding:28px 22px}}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--b);border:1px solid var(--b);border-radius:99px;padding:2px 10px;margin-right:8px;vertical-align:1px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--b);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 #d4ff3f99}100%{box-shadow:0 0 0 9px #d4ff3f00}}
+#vcount{font-variant-numeric:tabular-nums}
+#vcount.bump{animation:bump .7s}
+@keyframes bump{40%{transform:scale(1.14);color:#fff}}
+@media(prefers-reduced-motion:reduce){.live i,#vcount.bump{animation:none}}
 </style>
 </head>
 <body>
@@ -102,7 +109,7 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 <section style="padding-top:20px"><div class="w grid">
 <div class="card"><div class="big">1M+</div><p>Organic views across content</p></div>
 <div class="card"><div class="big">3-in-1</div><p>Script, shoot and edit under one roof</p></div>
-<div class="card" id="vcard" hidden><div class="big" id="vcount">0</div><p>Total visitors to this site</p></div>
+<div class="card" id="vcard" hidden><div class="big" id="vcount">0</div><p><span class="live"><i></i>Live</span>Total visitors</p></div>
 <div class="card"><div class="big">9:16 + 16:9</div><p>Vertical for Reels, widescreen for films and YouTube</p></div>
 </div></section>
 
@@ -299,16 +306,43 @@ Object.entries(KIT).forEach(([name, items]) => {
 })();
 
 /* ---- total visitor counter (needs the /api/views function and a Redis store on Vercel) ---- */
-(async function(){
-  try {
-    let skip = false, seen = false;
-    if (location.search.includes("nocount")) { try { localStorage.setItem("tk_nocount", "1"); } catch (e) {} }
-    try { skip = localStorage.getItem("tk_nocount") === "1"; seen = localStorage.getItem("tk_seen") === "1"; } catch (e) {}
-    const r = await fetch("/api/views", skip ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returning: seen }) });
-    const d = await r.json();
-    if (d && typeof d.visitors === "number") { $("#vcount").textContent = d.visitors.toLocaleString("en-IN"); $("#vcard").hidden = false; }
-    if (!skip) { try { localStorage.setItem("tk_seen", "1"); } catch (e) {} }
-  } catch (e) {}
+(function(){
+  const out = $("#vcount"), card = $("#vcard");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let shown = 0;
+  const fmt = n => n.toLocaleString("en-IN");
+  function countTo(to, bump){
+    const from = shown; shown = to;
+    if (calm || from === to) { out.textContent = fmt(to); return; }
+    const t0 = performance.now(), ms = Math.min(1800, 600 + Math.abs(to - from) * 12);
+    (function tick(t){
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      out.textContent = fmt(Math.round(from + (to - from) * e));
+      if (k < 1) requestAnimationFrame(tick);
+    })(t0);
+    if (bump) { out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump"); }
+  }
+  function show(d, bump){
+    if (!d || typeof d.visitors !== "number") return false;
+    card.hidden = false;
+    if (d.visitors !== shown) countTo(d.visitors, bump);
+    return true;
+  }
+  async function poll(){
+    if (document.hidden) return;
+    try { show(await (await fetch("/api/views", { cache: "no-store" })).json(), true); } catch (e) {}
+  }
+  (async function(){
+    try {
+      let skip = false, seen = false;
+      if (location.search.includes("nocount")) { try { localStorage.setItem("tk_nocount", "1"); } catch (e) {} }
+      try { skip = localStorage.getItem("tk_nocount") === "1"; seen = localStorage.getItem("tk_seen") === "1"; } catch (e) {}
+      const r = await fetch("/api/views", skip ? { cache: "no-store" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ returning: seen }) });
+      const ok = show(await r.json(), false);
+      if (!skip) { try { localStorage.setItem("tk_seen", "1"); } catch (e) {} }
+      if (ok) { setInterval(poll, 20000); document.addEventListener("visibilitychange", poll); }
+    } catch (e) {}
+  })();
 })();
 
 function whatsapp(text){
