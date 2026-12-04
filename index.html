@@ -162,7 +162,7 @@ header .w{will-change:transform,opacity}
 <input name="Company" placeholder="Company" aria-label="Company">
 <select name="Project Type" aria-label="Project type" required><option value="">Project type</option><option>End-to-End Content Creation</option><option>Reel / Shorts Editing</option><option>Product / Brand Shoot</option><option>Event / Short Film / Music Video</option><option>Social Page Handling</option></select>
 <input name="Budget / Timeline" placeholder="Budget / Timeline" aria-label="Budget or timeline" required>
-<div class="row"><button class="btn p" value="wa">Send on WhatsApp</button><button class="btn" value="mail">Send by email</button></div>
+<div class="row"><button class="btn p" value="wa">Send on WhatsApp</button></div>
 </form>
 </div></div></section>
 
@@ -402,10 +402,7 @@ $("#form").onsubmit = e => {
   e.preventDefault();
   track("form_submit", { project_type: new FormData(e.target).get("Project Type") || "" });
   const text = "New project inquiry\n" + [...new FormData(e.target)].map(([k,v]) => k + ": " + (v || "-")).join("\n");
-  if (e.submitter && e.submitter.value === "mail") {
-    if (!ME.email) return alert("Email is not added yet.");
-    location.href = "mailto:" + ME.email + "?subject=Project%20inquiry&body=" + encodeURIComponent(text);
-  } else whatsapp(text);
+  whatsapp(text);
 };
 </script>
 
