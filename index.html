@@ -37,17 +37,11 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:28px}
 .f{cursor:pointer;font-family:inherit}.f.on{background:var(--ink);color:var(--bg)}
 #filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
 .v{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;border:1px solid var(--line);cursor:pointer;background:linear-gradient(160deg,#35204a,#1a1420 55%,#4a2218);color:var(--ink);font-family:inherit;text-align:left}
-.v video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}
-.v:hover video{transform:scale(1.06)}
-.v::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff4fd822,#8b5cff33,#35e0ff22,#d4ff3f1a,#ff4fd822);animation:vspin 14s linear infinite}
-@keyframes vspin{to{transform:rotate(360deg)}}
-.v video,.v .badge,.v .play{z-index:1}
-.v .badge{position:absolute;left:12px;top:12px;max-width:calc(100% - 24px);padding:5px 12px;border-radius:99px;background:#0a0612cc;backdrop-filter:blur(6px);border:1px solid #ffffff3a;font:600 11px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.v .play{position:absolute;right:12px;bottom:12px;padding:7px 14px;border-radius:99px;background:#fffffff0;color:#0a0612;font:600 12px Inter,sans-serif}
-.vc{display:flex;flex-direction:column;gap:12px;min-width:0}
-.vd h3{font-size:16px;margin-bottom:6px}
-.vd .vt{color:var(--b);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:0 0 6px}
-.vd .vx{color:var(--mut);font-size:14px;line-height:1.5;margin:0}
+.v img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.v:hover img{transform:scale(1.06)}
+.v .play{position:absolute;inset:0;margin:auto;width:58px;height:58px;border-radius:50%;background:#fffd;color:#000;display:grid;place-items:center;font-size:20px}
+.v .cap{position:absolute;left:0;right:0;bottom:0;padding:40px 16px 16px;background:linear-gradient(transparent,#000d);font-weight:600;font-size:14px}
+.v small{display:block;color:var(--b);font-weight:400}
 dialog{margin:auto;border:0;background:#000;border-radius:14px;width:min(92vw,420px);height:min(86vh,746px);overflow:hidden}
 dialog.wide{width:min(94vw,960px);height:min(70vh,540px)}
 dialog::backdrop{background:#000d}
@@ -216,14 +210,14 @@ const GTM_ID = "";
    thumb: optional image URL (leave "" for automatic)
    wide: true for landscape (16:9) videos */
 const VIDEOS = [
-  {title:"Brand reel", cat:"Brand", kind:"Brand Reel", fmt:"Vertical 9:16", desc:"A short vertical reel that puts a brand's story in front of people in under a minute.", type:"drive", id:"", preview:"videos/previews/brand-reel.mp4"},
-  {title:"Food reel", cat:"Food", kind:"Food Reel", fmt:"Vertical 9:16", desc:"Close-up food visuals cut for Reels and Shorts, with a fast hook and tight pacing.", type:"cloudinary", id:"videos/food-reel.mp4", preview:"videos/previews/food-reel.mp4"},
-  {title:"Product reel", cat:"Product", kind:"Product Reel", fmt:"Vertical 9:16", desc:"A product shown clearly, with a reason for people to want it.", type:"drive", id:"1qQvGMmNHm_5sezLIjqVkWOSK_-9GyD3_", preview:"videos/previews/product-reel.mp4"},
-  {title:"Travel reel", cat:"Travel", kind:"Travel Reel", fmt:"Vertical 9:16", desc:"Travel moments edited into a short, scroll-stopping reel.", type:"drive", id:"1eZEAFqN6vIXbr1ARWpGxfGvFEBvj7vGE", preview:"videos/previews/travel-reel.mp4"},
-  {title:"Event aftermovie", cat:"Events", kind:"Event Aftermovie", fmt:"Widescreen 16:9", desc:"The best moments of the event, cut into a cinematic recap.", type:"drive", id:"1NDkjkB4ohQ64F8ZuqbhbngROmJXzJyd2", preview:"videos/previews/event-aftermovie.mp4", wide:true},
-  {title:"Event aftermovie 2", cat:"Events", kind:"Event Aftermovie", fmt:"Widescreen 16:9", desc:"Another event, covered end to end and edited into a highlight film.", type:"drive", id:"1rf-C2a7cokCW80at-Q9WPvBMdSROntKX", preview:"videos/previews/event-aftermovie-2.mp4", wide:true},
-  {title:"Music video", cat:"Music", kind:"Music Video", fmt:"Widescreen 16:9", desc:"A directed, shot and edited music video with cinematic storytelling.", type:"drive", id:"19e2A-XR94Jy6xhbrmYCyfLyinwy-Lh4Z", preview:"videos/previews/music-video.mp4", wide:true},
-  {title:"Short film", cat:"Films", kind:"Short Film", fmt:"Widescreen 16:9", desc:"A story-driven short film, directed and edited by me.", type:"drive", id:"1pqtnV1RqN8DKH6hADRBqYDysDFWDaTxe", preview:"videos/previews/short-film.mp4", wide:true}
+  {title:"Brand reel", cat:"Brand", type:"drive", id:"", thumb:"thumbs/brand-reel.jpg"},
+  {title:"Food reel", cat:"Food", type:"cloudinary", id:"videos/food-reel.mp4", thumb:"thumbs/food-reel.jpg"},
+  {title:"Product reel", cat:"Product", type:"drive", id:"1qQvGMmNHm_5sezLIjqVkWOSK_-9GyD3_", thumb:"thumbs/product-reel.jpg"},
+  {title:"Travel reel", cat:"Travel", type:"drive", id:"1eZEAFqN6vIXbr1ARWpGxfGvFEBvj7vGE", thumb:"thumbs/travel-reel.jpg"},
+  {title:"Event aftermovie", cat:"Events", type:"drive", id:"1NDkjkB4ohQ64F8ZuqbhbngROmJXzJyd2", thumb:"thumbs/event-aftermovie.jpg", wide:true},
+  {title:"Event aftermovie 2", cat:"Events", type:"drive", id:"1rf-C2a7cokCW80at-Q9WPvBMdSROntKX", thumb:"thumbs/event-aftermovie-2.jpg", wide:true},
+  {title:"Music video", cat:"Music", type:"drive", id:"19e2A-XR94Jy6xhbrmYCyfLyinwy-Lh4Z", thumb:"thumbs/music-video.jpg", wide:true},
+  {title:"Short film", cat:"Films", type:"drive", id:"1pqtnV1RqN8DKH6hADRBqYDysDFWDaTxe", thumb:"thumbs/short-film.jpg", wide:true}
 ];
 
 /* Add only real quotes, with permission:
@@ -292,15 +286,11 @@ function reveal(nodes){
   [...nodes].forEach((n, i) => { n.style.setProperty("--d", (i % 6) * .08 + "s"); n.classList.add("rv"); revealIO.observe(n); });
 }
 
-var previewIO = null;
-function previewObserver(){
-  if (previewIO || !("IntersectionObserver" in window)) return previewIO;
-  previewIO = new IntersectionObserver(es => es.forEach(en => {
-    const vid = en.target;
-    if (en.isIntersecting) { if (!vid.src) vid.src = vid.dataset.src; const p = vid.play(); if (p && p.catch) p.catch(() => {}); }
-    else vid.pause();
-  }), { rootMargin: "120px", threshold: .15 });
-  return previewIO;
+function thumbFor(v){
+  if (v.thumb) return v.thumb;
+  if (!v.id) return "";
+  if (v.type === "drive") return "https://drive.google.com/thumbnail?id=" + v.id + "&sz=w800";
+  return v.id.replace("/upload/", "/upload/so_0,w_800,q_auto/").replace(/\.\w+$/, ".jpg");
 }
 
 function draw(cat){
@@ -308,20 +298,14 @@ function draw(cat){
   const list = VIDEOS.filter(v => !!v.wide === wide && (cat === "All" || v.cat === cat));
   $("#" + box + "-wrap").hidden = !list.length;
   $("#" + box).replaceChildren(...list.map(v => {
-    const card = el("article","vc");
-    const b = el("button","v"); b.setAttribute("aria-label", "Watch " + v.title);
-    if (v.preview && !calmScroll) {
-      const m = el("video"); m.muted = true; m.defaultMuted = true; m.loop = true; m.playsInline = true; m.setAttribute("playsinline", ""); m.preload = "none"; m.setAttribute("muted", "");
-      m.dataset.src = v.preview; m.onerror = () => m.remove();
-      b.append(m);
-      const io = previewObserver(); if (io) io.observe(m); else { m.src = v.preview; m.play().catch(() => {}); }
-    }
-    b.append(el("span","badge",v.kind), el("span","play",v.id ? "▶ Watch" : "Coming soon"));
+    const b = el("button","v");
+    const src = thumbFor(v);
+    if (src) { const i = el("img"); i.src = src; i.alt = ""; i.loading = "lazy"; i.onerror = () => i.remove(); b.append(i); }
+    const cap = el("span","cap",v.title);
+    cap.append(el("small","",v.id ? v.cat : "Coming soon"));
+    b.append(el("span","play","▶"), cap);
     b.onclick = () => open_(v);
-    const d = el("div","vd");
-    d.append(el("h3","",v.title), el("p","vt",v.kind + " · " + v.fmt), el("p","vx",v.desc));
-    card.append(b, d);
-    return card;
+    return b;
   }));
   reveal($("#" + box).children);
   });
