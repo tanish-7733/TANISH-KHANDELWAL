@@ -142,6 +142,24 @@ header .w{will-change:transform,opacity}
 .sp-by{color:var(--mut);font-size:12px;opacity:.8;margin-top:6px}
 @media(max-width:760px){.sp-in{flex-direction:column;gap:22px;text-align:left}.sp-media.tall{height:min(46vh,420px)}.sp-media.wide{width:100%}.sp-copy{max-width:520px;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.sp,.sp-media,.sp-copy{animation:none}.sp-media::before,.sp-pill i,.sp-new{animation:none}}
+.pip{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:6;opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.pip.on{opacity:1;transform:none;pointer-events:auto}
+.pip-card{position:relative;display:block;padding:0;border:1px solid #ffffff44;border-radius:20px;overflow:hidden;cursor:pointer;background:#120a1f;box-shadow:0 14px 40px #000a,0 0 30px #8b5cff55;color:var(--ink);font-family:inherit;text-align:left;transition:transform .25s,box-shadow .25s}
+.pip-card:hover{transform:translateY(-4px) scale(1.03);box-shadow:0 18px 44px #000b,0 0 0 2px #ff4fd8,0 0 36px #8b5cff99}
+.pip.tall .pip-card{width:132px;aspect-ratio:9/16}
+.pip.wide .pip-card{width:214px;aspect-ratio:16/9}
+.pip-card::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff4fd855,#8b5cff66,#35e0ff44,#d4ff3f33,#ff4fd855);animation:vspin 12s linear infinite}
+.pip-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.pip-new{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:800 34px Unbounded,system-ui,sans-serif;letter-spacing:-1px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;animation:spnew 2.4s ease-in-out infinite}
+.pip-pill{position:absolute;left:8px;top:8px;z-index:2;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:99px;background:#0a0612d9;border:1px solid #ffffff3a;color:var(--b);font:600 9.5px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.pip-pill i{width:6px;height:6px;border-radius:50%;background:var(--b);animation:pulse 1.6s infinite}
+.pip-cap{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 10px 10px;background:linear-gradient(transparent,#000d);font:600 12px/1.25 Inter,sans-serif}
+.pip-x{position:absolute;right:-8px;top:-8px;z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid #ffffff44;background:#0a0612f0;color:var(--ink);font-size:11px;cursor:pointer;display:grid;place-items:center;padding:0}
+.pip-mini{display:none;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;border:1px solid var(--b);background:#0a0612f0;color:var(--b);font:600 12px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 30px #000a}
+.pip-mini i{width:8px;height:8px;border-radius:50%;background:var(--b);animation:pulse 1.6s infinite}
+.pip.min .pip-card,.pip.min .pip-x{display:none}.pip.min .pip-mini{display:inline-flex}
+@media(max-width:640px){.pip.tall .pip-card{width:104px}.pip.wide .pip-card{width:168px}.pip-new{font-size:28px}}
+@media(prefers-reduced-motion:reduce){.pip,.pip-card{transition:none}.pip-card::before,.pip-new,.pip-pill i,.pip-mini i{animation:none}}
 </style>
 </head>
 <body>
@@ -536,6 +554,40 @@ reveal(document.querySelectorAll("header .w > *, section h2, section > .w > .gri
   track("splash_view", { video_title: title });
 })();
 
+
+/* ---- always-on new release card (stays in the corner while people browse) ---- */
+(function(){
+  if (!LATEST || !(LATEST.title || LATEST.watch)) return;
+  const v = LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null;
+  const title = v ? v.title : LATEST.title; if (!title) return;
+  const wide = v ? !!(LATEST.wide || v.wide) : false;
+  const box = el("div", "pip " + (wide ? "wide" : "tall")), card = el("button", "pip-card");
+  card.setAttribute("aria-label", v ? "Watch " + title : title);
+  if (v && LATEST.preview && !calmScroll) {
+    const m = el("video"); m.muted = true; m.defaultMuted = true; m.loop = true; m.autoplay = true; m.playsInline = true;
+    m.setAttribute("muted", ""); m.setAttribute("playsinline", ""); m.src = LATEST.preview;
+    m.onerror = () => { m.remove(); card.prepend(el("span", "pip-new", "NEW")); };
+    card.append(m); const p = m.play(); if (p && p.catch) p.catch(() => {});
+  } else card.append(el("span", "pip-new", "NEW"));
+  const pill = el("span", "pip-pill"); pill.append(el("i"), document.createTextNode(LATEST.label || "New release"));
+  card.append(pill, el("span", "pip-cap", title));
+  const x = el("button", "pip-x", "✕"); x.setAttribute("aria-label", "Minimize");
+  const mini = el("button", "pip-mini"); mini.append(el("i"), document.createTextNode(LATEST.label || "New release"));
+  box.append(card, x, mini);
+  let min = false; try { min = sessionStorage.getItem("tk_pip") === "1"; } catch (e) {}
+  const apply = () => { box.classList.toggle("min", min); const m = card.querySelector("video"); if (m) { if (min) m.pause(); else { const p = m.play(); if (p && p.catch) p.catch(() => {}); } } };
+  apply();
+  x.onclick = () => { min = true; try { sessionStorage.setItem("tk_pip", "1"); } catch (e) {} apply(); track("pip_minimize"); };
+  mini.onclick = () => { min = false; try { sessionStorage.setItem("tk_pip", "0"); } catch (e) {} apply(); };
+  card.onclick = () => {
+    track("pip_click", { video_title: title });
+    if (v) { open_(v); return; }
+    if (!ME.instagram) return;
+    const a = el("a"); a.href = "https://www.instagram.com/" + ME.instagram + "/"; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
+  };
+  document.body.append(box);
+  setTimeout(() => box.classList.add("on"), 1300);
+})();
 
 function whatsapp(text){
   if (!ME.whatsapp) return alert("WhatsApp number is not added yet.");
