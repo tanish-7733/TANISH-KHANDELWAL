@@ -290,6 +290,11 @@ const REVIEWS = [
    Announcement only (no video): fill title/kind/desc.
    With a video: set watch to that video's title in VIDEOS above and add a 5-8 sec clip in preview
    (saved in videos/previews/). Set title AND watch to "" to turn the screen off. */
+/* AUTO FROM INSTAGRAM: paste the JSON feed link of your Instagram account here (from a feed service
+   such as Behold, or your own Instagram API link). The newest reel then shows up in the New release
+   screen and corner card by itself. Leave "" to use the LATEST block below instead. */
+const IG_FEED = "";
+
 const LATEST = {
   label: "New release",
   title: "Something new is coming",
@@ -515,79 +520,97 @@ reveal(document.querySelectorAll("header .w > *, section h2, section > .w > .gri
   }
 })();
 
-/* ---- new release screen ---- */
-(function(){
-  if (!LATEST || !(LATEST.title || LATEST.watch)) return;
+/* ---- new release (screen + corner card). Source: Instagram feed if IG_FEED is set, else the LATEST block ---- */
+function pickReel(data){
+  const list = Array.isArray(data) ? data : (data && (data.posts || data.data || data.items)) || [];
+  return list.map(p => ({
+    id: p.id || p.permalink || "", type: String(p.mediaType || p.media_type || "").toUpperCase(),
+    url: p.mediaUrl || p.media_url || "", thumb: p.thumbnailUrl || p.thumbnail_url || "",
+    link: p.permalink || "", caption: p.caption || p.prunedCaption || "", time: Date.parse(p.timestamp || "") || 0
+  })).filter(p => p.type === "VIDEO" && p.url).sort((x, y) => y.time - x.time)[0] || null;
+}
+async function latestModel(){
+  if (IG_FEED) {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
+      const res = await fetch(IG_FEED, { signal: ctl.signal }); clearTimeout(t);
+      const post = pickReel(await res.json());
+      if (post) {
+        const lines = post.caption.split("\n").map(x => x.trim()).filter(x => x && x[0] !== "#");
+        const first = lines[0] || "New reel";
+        return { key: post.id || post.link, label: "New on Instagram", title: first.length > 46 ? first.slice(0, 44).trim() + "…" : first,
+          kind: "Instagram Reel", desc: lines.slice(1).join(" ").slice(0, 140) || "Just posted. Watch the full reel on Instagram.",
+          preview: post.url, poster: post.thumb, wide: false, v: null, href: post.link };
+      }
+    } catch (e) {}
+  }
+  if (!LATEST || !(LATEST.title || LATEST.watch)) return null;
   const v = LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null;
-  const title = v ? v.title : LATEST.title; if (!title) return;
-  let seen = false; try { seen = sessionStorage.getItem("tk_sp") === title; } catch (e) {}
+  const title = v ? v.title : LATEST.title; if (!title) return null;
+  return { key: title, label: LATEST.label || "New release", title, kind: LATEST.kind || "", desc: LATEST.desc || "",
+    preview: v ? LATEST.preview || "" : "", poster: "", wide: v ? !!(LATEST.wide || v.wide) : false, v, href: "" };
+}
+function openLatest(m){
+  if (m.v) { open_(m.v); return; }
+  const url = m.href || (ME.instagram ? "https://www.instagram.com/" + ME.instagram + "/" : ""); if (!url) return;
+  const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
+}
+function addClip(host, m, onFail){
+  if (!m.preview || calmScroll) { onFail(); return null; }
+  const c = el("video"); c.muted = true; c.defaultMuted = true; c.loop = true; c.autoplay = true; c.playsInline = true;
+  c.setAttribute("muted", ""); c.setAttribute("playsinline", ""); if (m.poster) c.poster = m.poster; c.src = m.preview;
+  c.onerror = () => { c.remove(); onFail(); };
+  host.prepend(c); const p = c.play(); if (p && p.catch) p.catch(() => {}); return c;
+}
+
+function startSplash(m){
+  let seen = false; try { seen = sessionStorage.getItem("tk_sp") === m.key; } catch (e) {}
   if (seen && !location.search.includes("splash")) return;
   const sp = $("#sp"), media = $("#sp-media"), go = $("#sp-go");
-  $("#sp-label").textContent = LATEST.label || "New release";
-  $("#sp-title").textContent = title;
-  $("#sp-kind").textContent = LATEST.kind || "";
-  $("#sp-desc").textContent = LATEST.desc || "";
-  media.className = "sp-media " + (LATEST.wide ? "wide" : "tall");
-  if (v && LATEST.preview && !calmScroll) {
-    const m = el("video"); m.muted = true; m.defaultMuted = true; m.loop = true; m.autoplay = true; m.playsInline = true;
-    m.setAttribute("muted", ""); m.setAttribute("playsinline", ""); m.src = LATEST.preview; m.onerror = () => { m.remove(); $("#sp-new").hidden = false; };
-    media.prepend(m); const p = m.play(); if (p && p.catch) p.catch(() => {});
-  } else $("#sp-new").hidden = false;
-  if (v) go.textContent = "▶ Watch now";
+  $("#sp-label").textContent = m.label; $("#sp-title").textContent = m.title;
+  $("#sp-kind").textContent = m.kind; $("#sp-desc").textContent = m.desc;
+  media.className = "sp-media " + (m.wide ? "wide" : "tall");
+  const clip = addClip(media, m, () => { $("#sp-new").hidden = false; });
+  if (clip) clip.onloadedmetadata = () => { media.className = "sp-media " + (clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
+  if (m.v) go.textContent = "▶ Watch now";
+  else if (m.href) go.textContent = "Watch on Instagram ↗";
   else if (ME.instagram) go.textContent = "Follow on Instagram ↗";
   else go.hidden = true;
   function close(){
     sp.hidden = true; document.documentElement.style.overflow = ""; removeEventListener("keydown", onKey);
-    const m = media.querySelector("video"); if (m) m.remove();
-    try { sessionStorage.setItem("tk_sp", title); } catch (e) {}
+    const c = media.querySelector("video"); if (c) c.remove();
+    try { sessionStorage.setItem("tk_sp", m.key); } catch (e) {}
   }
   function onKey(e){ if (e.key === "Escape") { track("splash_skip"); close(); } }
   $("#sp-x").onclick = () => { track("splash_skip"); close(); };
   $("#sp-skip").onclick = () => { track("splash_skip"); close(); };
-  go.onclick = () => {
-    track("splash_watch", { video_title: title });
-    if (v) { close(); open_(v); return; }
-    const a = el("a"); a.href = "https://www.instagram.com/" + ME.instagram + "/"; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
-  };
+  go.onclick = () => { track("splash_watch", { video_title: m.title }); if (m.v) close(); openLatest(m); };
   addEventListener("keydown", onKey);
   sp.hidden = false; document.documentElement.style.overflow = "hidden"; go.focus();
-  track("splash_view", { video_title: title });
-})();
+  track("splash_view", { video_title: m.title });
+}
 
-
-/* ---- always-on new release card (stays in the corner while people browse) ---- */
-(function(){
-  if (!LATEST || !(LATEST.title || LATEST.watch)) return;
-  const v = LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null;
-  const title = v ? v.title : LATEST.title; if (!title) return;
-  const wide = v ? !!(LATEST.wide || v.wide) : false;
-  const box = el("div", "pip " + (wide ? "wide" : "tall")), card = el("button", "pip-card");
-  card.setAttribute("aria-label", v ? "Watch " + title : title);
-  if (v && LATEST.preview && !calmScroll) {
-    const m = el("video"); m.muted = true; m.defaultMuted = true; m.loop = true; m.autoplay = true; m.playsInline = true;
-    m.setAttribute("muted", ""); m.setAttribute("playsinline", ""); m.src = LATEST.preview;
-    m.onerror = () => { m.remove(); card.prepend(el("span", "pip-new", "NEW")); };
-    card.append(m); const p = m.play(); if (p && p.catch) p.catch(() => {});
-  } else card.append(el("span", "pip-new", "NEW"));
-  const pill = el("span", "pip-pill"); pill.append(el("i"), document.createTextNode(LATEST.label || "New release"));
-  card.append(pill, el("span", "pip-cap", title));
+function startCorner(m){
+  const box = el("div", "pip " + (m.wide ? "wide" : "tall")), card = el("button", "pip-card");
+  card.setAttribute("aria-label", (m.v || m.href ? "Watch " : "") + m.title);
+  const clip = addClip(card, m, () => { card.prepend(el("span", "pip-new", "NEW")); });
+  if (clip) clip.onloadedmetadata = () => { box.className = box.className.replace(/\b(tall|wide)\b/, clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
+  const pill = el("span", "pip-pill"); pill.append(el("i"), document.createTextNode(m.label));
+  card.append(pill, el("span", "pip-cap", m.title));
   const x = el("button", "pip-x", "✕"); x.setAttribute("aria-label", "Minimize");
-  const mini = el("button", "pip-mini"); mini.append(el("i"), document.createTextNode(LATEST.label || "New release"));
+  const mini = el("button", "pip-mini"); mini.append(el("i"), document.createTextNode(m.label));
   box.append(card, x, mini);
   let min = false; try { min = sessionStorage.getItem("tk_pip") === "1"; } catch (e) {}
-  const apply = () => { box.classList.toggle("min", min); const m = card.querySelector("video"); if (m) { if (min) m.pause(); else { const p = m.play(); if (p && p.catch) p.catch(() => {}); } } };
+  const apply = () => { box.classList.toggle("min", min); const c = card.querySelector("video"); if (c) { if (min) c.pause(); else { const p = c.play(); if (p && p.catch) p.catch(() => {}); } } };
   apply();
   x.onclick = () => { min = true; try { sessionStorage.setItem("tk_pip", "1"); } catch (e) {} apply(); track("pip_minimize"); };
   mini.onclick = () => { min = false; try { sessionStorage.setItem("tk_pip", "0"); } catch (e) {} apply(); };
-  card.onclick = () => {
-    track("pip_click", { video_title: title });
-    if (v) { open_(v); return; }
-    if (!ME.instagram) return;
-    const a = el("a"); a.href = "https://www.instagram.com/" + ME.instagram + "/"; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
-  };
+  card.onclick = () => { track("pip_click", { video_title: m.title }); openLatest(m); };
   document.body.append(box);
   setTimeout(() => box.classList.add("on"), 1300);
-})();
+}
+
+latestModel().then(m => { if (m) { startSplash(m); startCorner(m); } });
 
 function whatsapp(text){
   if (!ME.whatsapp) return alert("WhatsApp number is not added yet.");
