@@ -129,6 +129,8 @@ header .w{will-change:transform,opacity}
 .sp-media::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff4fd855,#8b5cff66,#35e0ff44,#d4ff3f33,#ff4fd855);animation:vspin 12s linear infinite}
 .sp-media img,.pip-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .sp-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sp-media video,.pip-card video{opacity:0;transition:opacity .6s}
+.sp-media video.on,.pip-card video.on{opacity:1}
 .sp-new{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:800 clamp(64px,12vw,120px) Unbounded,system-ui,sans-serif;letter-spacing:-2px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #0008);animation:spnew 2.4s ease-in-out infinite}
 @keyframes spnew{50%{transform:scale(1.06)}}
 .sp-mark{position:absolute;left:16px;bottom:14px;z-index:1;font:800 20px Unbounded,system-ui,sans-serif;text-shadow:0 2px 12px #000a}.sp-mark b{color:var(--a)}
@@ -303,7 +305,7 @@ const LATEST = {
   desc: "My newest video is out now. Watch it here.",
   /* video = the new video (Google Drive file id). It is pinned and beats the Instagram feed.
      Remove the video line (set video: null) to go back to the Instagram feed / announcement. */
-  video: { title: "Latest video", type: "drive", id: "1_14kP4qum77KqJS7DRHs05ZNi2ug6bHF", wide: true },
+  video: { title: "Latest video", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true },
   watch: "",
   preview: "",
   wide: true
@@ -536,9 +538,9 @@ function pickReel(data){
 function manualModel(){
   const v = LATEST.video || (LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null);
   const title = v ? v.title : LATEST.title; if (!title) return null;
-  const poster = v && !LATEST.preview && v.type === "drive" && v.id ? "https://drive.google.com/thumbnail?id=" + v.id + "&sz=w1000" : "";
+  const live = v && !LATEST.preview && v.type === "drive" && v.id ? "https://drive.usercontent.google.com/download?id=" + v.id + "&export=download&confirm=t" : "";
   return { key: v && v.id ? v.id : title, label: LATEST.label || "New release", title, kind: LATEST.kind || "", desc: LATEST.desc || "",
-    preview: v ? LATEST.preview || "" : "", poster, wide: v ? !!(LATEST.wide || v.wide) : false, v, href: "" };
+    preview: v ? LATEST.preview || live : "", clipEnd: live ? 8 : 0, poster: "", wide: v ? !!(LATEST.wide || v.wide) : false, v, href: "" };
 }
 async function latestModel(){
   if (LATEST && (LATEST.video || LATEST.watch)) return manualModel();
@@ -563,15 +565,14 @@ function openLatest(m){
   const url = m.href || (ME.instagram ? "https://www.instagram.com/" + ME.instagram + "/" : ""); if (!url) return;
   const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
 }
-function addClip(host, m, onFail){
-  if (!m.preview || calmScroll) {
-    if (m.poster) { const i = el("img"); i.alt = ""; i.onerror = () => { i.remove(); onFail(); }; i.src = m.poster; host.prepend(i); }
-    else onFail();
-    return null;
-  }
+function addClip(host, m, show, hide){
+  show();
+  if (!m.preview || calmScroll) return null;
   const c = el("video"); c.muted = true; c.defaultMuted = true; c.loop = true; c.autoplay = true; c.playsInline = true;
-  c.setAttribute("muted", ""); c.setAttribute("playsinline", ""); if (m.poster) c.poster = m.poster; c.src = m.preview;
-  c.onerror = () => { c.remove(); onFail(); };
+  c.setAttribute("muted", ""); c.setAttribute("playsinline", ""); c.preload = "auto"; c.src = m.preview;
+  c.addEventListener("playing", () => { c.classList.add("on"); hide(); });
+  c.addEventListener("timeupdate", () => { if (m.clipEnd && c.currentTime >= m.clipEnd) c.currentTime = 0; });
+  c.onerror = () => { c.remove(); show(); };
   host.prepend(c); const p = c.play(); if (p && p.catch) p.catch(() => {}); return c;
 }
 
@@ -582,7 +583,7 @@ function startSplash(m){
   $("#sp-label").textContent = m.label; $("#sp-title").textContent = m.title;
   $("#sp-kind").textContent = m.kind; $("#sp-desc").textContent = m.desc;
   media.className = "sp-media " + (m.wide ? "wide" : "tall");
-  const clip = addClip(media, m, () => { $("#sp-new").hidden = false; });
+  const clip = addClip(media, m, () => { $("#sp-new").hidden = false; }, () => { $("#sp-new").hidden = true; });
   if (clip) clip.onloadedmetadata = () => { media.className = "sp-media " + (clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
   if (m.v) go.textContent = "▶ Watch now";
   else if (m.href) go.textContent = "Watch on Instagram ↗";
@@ -605,7 +606,8 @@ function startSplash(m){
 function startCorner(m){
   const box = el("div", "pip " + (m.wide ? "wide" : "tall")), card = el("button", "pip-card");
   card.setAttribute("aria-label", (m.v || m.href ? "Watch " : "") + m.title);
-  const clip = addClip(card, m, () => { card.prepend(el("span", "pip-new", "NEW")); });
+  const nw = el("span", "pip-new", "NEW"); card.prepend(nw);
+  const clip = addClip(card, m, () => { nw.hidden = false; }, () => { nw.hidden = true; });
   if (clip) clip.onloadedmetadata = () => { box.className = box.className.replace(/\b(tall|wide)\b/, clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
   const pill = el("span", "pip-pill"); pill.append(el("i"), document.createTextNode(m.label));
   card.append(pill, el("span", "pip-cap", m.title));
