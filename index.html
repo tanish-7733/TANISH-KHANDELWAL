@@ -150,7 +150,7 @@ header .w{will-change:transform,opacity}
 .sp-copy{max-width:420px;display:flex;flex-direction:column;align-items:flex-start;gap:14px;animation:sprise .8s .15s cubic-bezier(.2,.7,.2,1) both}
 .sp-pill{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border-radius:99px;border:1px solid var(--b);color:var(--b);font:600 12px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase}
 .sp-pill i{width:8px;height:8px;border-radius:50%;background:var(--b);animation:pulse 1.6s infinite}
-.sp-copy h2{font-size:clamp(30px,5vw,52px);margin:0;overflow-wrap:anywhere}
+.sp-copy h2{font-size:clamp(26px,3.4vw,40px);margin:0;overflow-wrap:anywhere}
 .sp-kind{color:var(--b);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .sp-desc{color:var(--mut);font-size:16px;line-height:1.6}
 .sp-copy .row{margin-top:8px}
@@ -314,14 +314,14 @@ const IG_FEED = "https://feeds.behold.so/HOexJBmqr7BPyMLGtq7u";
 
 const LATEST = {
   label: "New release",
-  title: "New Happy Public School",
+  title: "New Happy Public School Annual Function Recap",
   kind: "Event Video · Landscape",
-  desc: "Event coverage for New Happy Public School, Yamuna Nagar. Watch it here.",
+  desc: "Annual function recap from New Happy Public School, Yamuna Nagar. Watch it here.",
   /* video = the new video, saved on the site in videos/ (or a Google Drive file id with type "drive").
      It is pinned and beats the Instagram feed. Set video: null to go back to the Instagram feed / announcement.
      preview = short muted clip that plays on the card (saved in videos/previews/).
-     Share link for social media: your site address + /?watch=new  (opens this video straight away). */
-  video: { title: "New Happy Public School", type: "cloudinary", id: "videos/new-release.mp4", wide: true },
+     Share link for social media: your site address + /?watch=new  (opens the New release screen with the video playing). */
+  video: { title: "New Happy Public School Annual Function Recap", type: "cloudinary", id: "videos/new-release.mp4", wide: true },
   watch: "",
   preview: "videos/previews/new-release.mp4",
   wide: true
@@ -594,7 +594,7 @@ function addClip(host, m, show, hide){
 
 function startSplash(m){
   let seen = false; try { seen = sessionStorage.getItem("tk_sp") === m.key; } catch (e) {}
-  if (seen && !location.search.includes("splash")) return;
+  if (seen && !location.search.includes("splash") && !/[?&]watch=new\b/.test(location.search) && location.hash !== "#new") return;
   const sp = $("#sp"), media = $("#sp-media"), go = $("#sp-go");
   $("#sp-label").textContent = m.label; $("#sp-title").textContent = m.title;
   $("#sp-kind").textContent = m.kind; $("#sp-desc").textContent = m.desc;
@@ -649,11 +649,8 @@ function startCorner(m){
 latestModel().then(m => {
   if (!m) return;
   const deep = /[?&]watch=new\b/.test(location.search) || location.hash === "#new";
-  if (deep && m.v) {
-    try { sessionStorage.setItem("tk_sp", m.key); } catch (e) {}
-    startCorner(m); track("share_link_open", { video_title: m.title });
-    setTimeout(() => open_(m.v), 350);
-  } else { startSplash(m); startCorner(m); }
+  if (deep) track("share_link_open", { video_title: m.title });
+  startSplash(m); startCorner(m);
 });
 
 function whatsapp(text){
