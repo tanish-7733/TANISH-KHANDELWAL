@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="google-site-verification" content="vqntqzyCz616EjevMgpW2aFCp3fCz5bZm6nDlvs03sk" />
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tanish Khandelwal">
+<meta property="og:title" content="New release | Tanish Khandelwal">
+<meta property="og:description" content="Watch my latest video. Content creator, shoot director and reel maker.">
+<meta property="og:url" content="https://tanishkhandelwalshoots.vercel.app/">
+<meta property="og:image" content="https://tanishkhandelwalshoots.vercel.app/og-new-release.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="New release | Tanish Khandelwal">
+<meta name="twitter:description" content="Watch my latest video. Content creator, shoot director and reel maker.">
+<meta name="twitter:image" content="https://tanishkhandelwalshoots.vercel.app/og-new-release.jpg">
 <meta name="description" content="Scripting, shooting and editing reels, product shoots, events and music videos.">
 <title>Tanish Khandelwal | Content Creator, Shoot Director & Reel Maker</title>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -125,7 +137,7 @@ header .w{will-change:transform,opacity}
 .sp-in{display:flex;align-items:center;justify-content:center;gap:clamp(28px,6vw,72px);max-width:980px;width:100%;margin:auto}
 .sp-media{position:relative;flex:none;border-radius:30px;overflow:hidden;border:1px solid #ffffff33;box-shadow:0 30px 80px #000c,0 0 90px #8b5cff55;background:#120a1f;animation:sprise .8s cubic-bezier(.2,.7,.2,1) both}
 .sp-media.tall{aspect-ratio:9/16;height:min(72vh,620px)}
-.sp-media.wide{aspect-ratio:16/9;width:min(52vw,520px)}
+.sp-media.wide{aspect-ratio:16/9;width:min(56vw,620px)}
 .sp-media::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff4fd855,#8b5cff66,#35e0ff44,#d4ff3f33,#ff4fd855);animation:vspin 12s linear infinite}
 .sp-media img,.pip-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .sp-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -142,6 +154,7 @@ header .w{will-change:transform,opacity}
 .sp-kind{color:var(--b);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
 .sp-desc{color:var(--mut);font-size:16px;line-height:1.6}
 .sp-copy .row{margin-top:8px}
+.sp-link{background:none;border:0;color:var(--mut);font:600 13px Inter,sans-serif;text-decoration:underline;cursor:pointer;padding:2px 0}
 .sp-by{color:var(--mut);font-size:12px;opacity:.8;margin-top:6px}
 @media(max-width:760px){.sp-in{flex-direction:column;gap:22px;text-align:left}.sp-media.tall{height:min(46vh,420px)}.sp-media.wide{width:100%}.sp-copy{max-width:520px;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.sp,.sp-media,.sp-copy{animation:none}.sp-media::before,.sp-pill i,.sp-new{animation:none}}
@@ -242,6 +255,7 @@ header .w{will-change:transform,opacity}
 <p class="sp-kind" id="sp-kind"></p>
 <p class="sp-desc" id="sp-desc"></p>
 <div class="row"><button class="btn p" id="sp-go">▶ Watch now</button><button class="btn" id="sp-skip">Explore my work</button></div>
+<button class="sp-link" id="sp-link" hidden>Copy share link</button>
 <p class="sp-by">Tanish Khandelwal · Content Creator, Shoot Director</p>
 </div></div></div>
 <dialog id="player"><button aria-label="Close">✕</button><div id="screen" style="height:100%"></div></dialog>
@@ -300,14 +314,16 @@ const IG_FEED = "https://feeds.behold.so/HOexJBmqr7BPyMLGtq7u";
 
 const LATEST = {
   label: "New release",
-  title: "Latest video",
-  kind: "New Video · Widescreen 16:9",
-  desc: "My newest video is out now. Watch it here.",
-  /* video = the new video (Google Drive file id). It is pinned and beats the Instagram feed.
-     Remove the video line (set video: null) to go back to the Instagram feed / announcement. */
-  video: { title: "Latest video", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true },
+  title: "New Happy Public School",
+  kind: "Event Video · Landscape",
+  desc: "Event coverage for New Happy Public School, Yamuna Nagar. Watch it here.",
+  /* video = the new video, saved on the site in videos/ (or a Google Drive file id with type "drive").
+     It is pinned and beats the Instagram feed. Set video: null to go back to the Instagram feed / announcement.
+     preview = short muted clip that plays on the card (saved in videos/previews/).
+     Share link for social media: your site address + /?watch=new  (opens this video straight away). */
+  video: { title: "New Happy Public School", type: "cloudinary", id: "videos/new-release.mp4", wide: true },
   watch: "",
-  preview: "",
+  preview: "videos/previews/new-release.mp4",
   wide: true
 };
 
@@ -584,7 +600,7 @@ function startSplash(m){
   $("#sp-kind").textContent = m.kind; $("#sp-desc").textContent = m.desc;
   media.className = "sp-media " + (m.wide ? "wide" : "tall");
   const clip = addClip(media, m, () => { $("#sp-new").hidden = false; }, () => { $("#sp-new").hidden = true; });
-  if (clip) clip.onloadedmetadata = () => { media.className = "sp-media " + (clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
+  if (clip) clip.onloadedmetadata = () => { media.className = "sp-media " + (clip.videoWidth > clip.videoHeight ? "wide" : "tall"); media.style.aspectRatio = clip.videoWidth + "/" + clip.videoHeight; };
   if (m.v) go.textContent = "▶ Watch now";
   else if (m.href) go.textContent = "Watch on Instagram ↗";
   else if (ME.instagram) go.textContent = "Follow on Instagram ↗";
@@ -597,6 +613,12 @@ function startSplash(m){
   function onKey(e){ if (e.key === "Escape") { track("splash_skip"); close(); } }
   $("#sp-x").onclick = () => { track("splash_skip"); close(); };
   $("#sp-skip").onclick = () => { track("splash_skip"); close(); };
+  const cp = $("#sp-link"); cp.hidden = !m.v;
+  cp.onclick = async () => {
+    const u = location.origin + location.pathname + "?watch=new";
+    try { await navigator.clipboard.writeText(u); cp.textContent = "Link copied ✓"; } catch (e) { cp.textContent = u; }
+    track("share_copy");
+  };
   go.onclick = () => { track("splash_watch", { video_title: m.title }); if (m.v) close(); openLatest(m); };
   addEventListener("keydown", onKey);
   sp.hidden = false; document.documentElement.style.overflow = "hidden"; go.focus();
@@ -608,7 +630,7 @@ function startCorner(m){
   card.setAttribute("aria-label", (m.v || m.href ? "Watch " : "") + m.title);
   const nw = el("span", "pip-new", "NEW"); card.prepend(nw);
   const clip = addClip(card, m, () => { nw.hidden = false; }, () => { nw.hidden = true; });
-  if (clip) clip.onloadedmetadata = () => { box.className = box.className.replace(/\b(tall|wide)\b/, clip.videoWidth > clip.videoHeight ? "wide" : "tall"); };
+  if (clip) clip.onloadedmetadata = () => { box.className = box.className.replace(/\b(tall|wide)\b/, clip.videoWidth > clip.videoHeight ? "wide" : "tall"); card.style.aspectRatio = clip.videoWidth + "/" + clip.videoHeight; };
   const pill = el("span", "pip-pill"); pill.append(el("i"), document.createTextNode(m.label));
   card.append(pill, el("span", "pip-cap", m.title));
   const x = el("button", "pip-x", "✕"); x.setAttribute("aria-label", "Minimize");
@@ -624,7 +646,15 @@ function startCorner(m){
   setTimeout(() => box.classList.add("on"), 1300);
 }
 
-latestModel().then(m => { if (m) { startSplash(m); startCorner(m); } });
+latestModel().then(m => {
+  if (!m) return;
+  const deep = /[?&]watch=new\b/.test(location.search) || location.hash === "#new";
+  if (deep && m.v) {
+    try { sessionStorage.setItem("tk_sp", m.key); } catch (e) {}
+    startCorner(m); track("share_link_open", { video_title: m.title });
+    setTimeout(() => open_(m.v), 350);
+  } else { startSplash(m); startCorner(m); }
+});
 
 function whatsapp(text){
   if (!ME.whatsapp) return alert("WhatsApp number is not added yet.");
