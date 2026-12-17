@@ -127,6 +127,7 @@ header .w{will-change:transform,opacity}
 .sp-media.tall{aspect-ratio:9/16;height:min(72vh,620px)}
 .sp-media.wide{aspect-ratio:16/9;width:min(52vw,520px)}
 .sp-media::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,#ff4fd855,#8b5cff66,#35e0ff44,#d4ff3f33,#ff4fd855);animation:vspin 12s linear infinite}
+.sp-media img,.pip-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 .sp-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .sp-new{position:absolute;inset:0;z-index:1;display:grid;place-items:center;font:800 clamp(64px,12vw,120px) Unbounded,system-ui,sans-serif;letter-spacing:-2px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px #0008);animation:spnew 2.4s ease-in-out infinite}
 @keyframes spnew{50%{transform:scale(1.06)}}
@@ -297,12 +298,15 @@ const IG_FEED = "https://feeds.behold.so/HOexJBmqr7BPyMLGtq7u";
 
 const LATEST = {
   label: "New release",
-  title: "Something new is coming",
-  kind: "Fresh video · Dropping soon",
-  desc: "A new video is on its way. Follow along on Instagram to be the first to see it.",
+  title: "Latest video",
+  kind: "New Video · Widescreen 16:9",
+  desc: "My newest video is out now. Watch it here.",
+  /* video = the new video (Google Drive file id). It is pinned and beats the Instagram feed.
+     Remove the video line (set video: null) to go back to the Instagram feed / announcement. */
+  video: { title: "Latest video", type: "drive", id: "1_14kP4qum77KqJS7DRHs05ZNi2ug6bHF", wide: true },
   watch: "",
   preview: "",
-  wide: false
+  wide: true
 };
 
 const KIT = {
@@ -529,7 +533,15 @@ function pickReel(data){
     link: p.permalink || "", caption: p.caption || p.prunedCaption || "", time: Date.parse(p.timestamp || "") || 0
   })).filter(p => p.type === "VIDEO" && p.url).sort((x, y) => y.time - x.time)[0] || null;
 }
+function manualModel(){
+  const v = LATEST.video || (LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null);
+  const title = v ? v.title : LATEST.title; if (!title) return null;
+  const poster = v && !LATEST.preview && v.type === "drive" && v.id ? "https://drive.google.com/thumbnail?id=" + v.id + "&sz=w1000" : "";
+  return { key: v && v.id ? v.id : title, label: LATEST.label || "New release", title, kind: LATEST.kind || "", desc: LATEST.desc || "",
+    preview: v ? LATEST.preview || "" : "", poster, wide: v ? !!(LATEST.wide || v.wide) : false, v, href: "" };
+}
 async function latestModel(){
+  if (LATEST && (LATEST.video || LATEST.watch)) return manualModel();
   if (IG_FEED) {
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 4000);
@@ -544,11 +556,7 @@ async function latestModel(){
       }
     } catch (e) {}
   }
-  if (!LATEST || !(LATEST.title || LATEST.watch)) return null;
-  const v = LATEST.watch ? VIDEOS.find(x => x.title === LATEST.watch) : null;
-  const title = v ? v.title : LATEST.title; if (!title) return null;
-  return { key: title, label: LATEST.label || "New release", title, kind: LATEST.kind || "", desc: LATEST.desc || "",
-    preview: v ? LATEST.preview || "" : "", poster: "", wide: v ? !!(LATEST.wide || v.wide) : false, v, href: "" };
+  return LATEST && (LATEST.title || LATEST.watch) ? manualModel() : null;
 }
 function openLatest(m){
   if (m.v) { open_(m.v); return; }
@@ -556,7 +564,11 @@ function openLatest(m){
   const a = el("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
 }
 function addClip(host, m, onFail){
-  if (!m.preview || calmScroll) { onFail(); return null; }
+  if (!m.preview || calmScroll) {
+    if (m.poster) { const i = el("img"); i.alt = ""; i.onerror = () => { i.remove(); onFail(); }; i.src = m.poster; host.prepend(i); }
+    else onFail();
+    return null;
+  }
   const c = el("video"); c.muted = true; c.defaultMuted = true; c.loop = true; c.autoplay = true; c.playsInline = true;
   c.setAttribute("muted", ""); c.setAttribute("playsinline", ""); if (m.poster) c.poster = m.poster; c.src = m.preview;
   c.onerror = () => { c.remove(); onFail(); };
