@@ -56,6 +56,15 @@ h2{font-size:clamp(28px,4vw,42px);margin-bottom:28px}
 .v small{display:block;color:var(--b);font-weight:400}
 dialog{margin:auto;border:0;background:#000;border-radius:14px;width:min(92vw,420px);height:min(86vh,746px);overflow:hidden}
 dialog.wide{width:min(94vw,960px);height:min(70vh,540px)}
+dialog[open]{display:flex;flex-direction:column}
+#screen{flex:1;min-height:0}
+.rx{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0b0b14;flex-wrap:wrap}
+.rx[hidden]{display:none}
+.rx .rb{position:static;width:auto;height:auto;border-radius:999px;padding:7px 14px;background:#1c1c2b;color:#fff;font:600 14px Inter,sans-serif;display:inline-flex;gap:7px;align-items:center;border:1px solid #2c2c40;transition:transform .15s,background .2s}
+.rx .rb:active{transform:scale(.92)}
+.rx .rb.on{background:linear-gradient(135deg,#ff4fd8,#4fc3ff);border-color:transparent;color:#0b0b14}
+.rx .rb b{font-weight:700;min-width:1ch;font-variant-numeric:tabular-nums}
+.rx .rl{margin-left:auto;color:#9a9ab0;font:500 12px Inter,sans-serif}
 dialog::backdrop{background:#000d}
 dialog iframe,dialog video{width:100%;height:100%;border:0}
 dialog button{position:absolute;top:8px;right:8px;z-index:2;border:0;border-radius:50%;width:36px;height:36px;cursor:pointer}
@@ -258,7 +267,8 @@ header .w{will-change:transform,opacity}
 <button class="sp-link" id="sp-link" hidden>Copy share link</button>
 <p class="sp-by">Tanish Khandelwal · Content Creator, Shoot Director</p>
 </div></div></div>
-<dialog id="player"><button aria-label="Close">✕</button><div id="screen" style="height:100%"></div></dialog>
+<dialog id="player"><button aria-label="Close">✕</button><div id="screen"></div>
+<div class="rx" id="rx" hidden><button class="rb" data-r="like" aria-label="Like">❤️ <b>0</b></button><button class="rb" data-r="fire" aria-label="Fire">🔥 <b>0</b></button><button class="rb" data-r="clap" aria-label="Clap">👏 <b>0</b></button><span class="rl">Tap to react</span></div></dialog>
 
 <script>
 /* ========== EDIT ONLY THIS BLOCK ========== */
@@ -414,9 +424,34 @@ function open_(v){
   $("#player").className = v.wide ? "wide" : "";
   $("#screen").replaceChildren(m);
   $("#player").showModal();
+  loadReactions(v);
 }
+let rxId = "";
+function rxKey(v){ return String(v.id).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80); }
+function rxPaint(c, mine){
+  document.querySelectorAll("#rx .rb").forEach(b => {
+    const r = b.dataset.r; b.querySelector("b").textContent = c[r] > 999 ? (c[r] / 1000).toFixed(1) + "k" : c[r];
+    b.classList.toggle("on", !!mine[r]);
+  });
+}
+function rxMine(){ try { return JSON.parse(localStorage.getItem("tk_rx_" + rxId) || "{}"); } catch (e) { return {}; } }
+function loadReactions(v){
+  const box = $("#rx"); box.hidden = true; rxId = rxKey(v);
+  fetch("/api/react?v=" + encodeURIComponent(rxId)).then(r => r.json()).then(j => {
+    if (!j || !j.counts || rxKey(v) !== rxId) return;
+    box._c = j.counts; rxPaint(j.counts, rxMine()); box.hidden = false;
+  }).catch(() => {});
+}
+document.querySelectorAll("#rx .rb").forEach(b => b.onclick = () => {
+  const box = $("#rx"), r = b.dataset.r, mine = rxMine(), on = !mine[r], c = box._c || { like: 0, fire: 0, clap: 0 };
+  mine[r] = on; try { localStorage.setItem("tk_rx_" + rxId, JSON.stringify(mine)); } catch (e) {}
+  c[r] = Math.max(0, c[r] + (on ? 1 : -1)); rxPaint(c, mine);
+  track("video_reaction", { reaction: r, on: on, video_id: rxId });
+  fetch("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: rxId, r, on }) })
+    .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); } }).catch(() => {});
+});
 $("#player button").onclick = () => $("#player").close();
-$("#player").addEventListener("close", () => $("#screen").replaceChildren());
+$("#player").addEventListener("close", () => { $("#screen").replaceChildren(); $("#rx").hidden = true; });
 
 ["All", ...new Set(VIDEOS.map(v => v.cat))].forEach((c,n) => {
   const b = el("button", "f" + (n ? "" : " on"), c);
