@@ -33,6 +33,13 @@ module.exports = async (req, res) => {
       ({ v, r, on, name, title } = b || {});
     } else v = (req.query || {}).v;
     v = String(v || "");
+    if (req.method !== "POST" && v.includes(",")) {
+      // batch: /api/react?v=id1,id2,...  -> { all: { id1: counts, ... } }
+      const ids = v.split(",").slice(0, 40).filter(x => /^[\w.\/-]{1,80}$/.test(x));
+      const all = {};
+      await Promise.all(ids.map(async id => { all[id] = await counts("tk:react:" + id); }));
+      return res.status(200).json({ all });
+    }
     if (!/^[\w.\/-]{1,80}$/.test(v)) return res.status(200).json({ counts: null });
     const key = "tk:react:" + v;
     if (req.method === "POST" && KINDS.includes(r)) {
