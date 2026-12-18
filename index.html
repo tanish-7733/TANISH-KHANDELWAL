@@ -124,17 +124,17 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 .grid-v.land{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
 .land .v{aspect-ratio:16/9}
 /* --- extras: tilt cards, cursor ring, reaction burst --- */
+header{background:radial-gradient(420px circle at var(--hx,72%) var(--hy,28%),#ff4fd84d,transparent 70%),radial-gradient(500px 400px at 90% 10%,#ff4fd855,transparent),radial-gradient(500px 400px at 0 80%,#35e0ff33,transparent),radial-gradient(700px 500px at 50% 0,#8b5cff40,transparent)}
+.btn.mag{transition:transform .25s cubic-bezier(.2,.8,.3,1)}
+.rshare{margin-left:auto;background:none;border:1px solid #2c2c40;color:#cfcfe6;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;cursor:pointer;position:static;width:auto;height:auto}
+.rshare.ok{color:#d9ff3f;border-color:#d9ff3f88}
 .v{transform-style:preserve-3d;will-change:transform}
 .v.tilt{transition:box-shadow .25s,transform .12s ease-out}
 .v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
 .v.tilt:hover::after{opacity:1}
-#cur{position:fixed;left:0;top:0;z-index:2147483647;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;border:1.5px solid #fff;mix-blend-mode:difference;transition:width .2s,height .2s,margin .2s,background .2s,opacity .2s;display:flex;align-items:center;justify-content:center;font:700 11px Inter,sans-serif;letter-spacing:.14em;color:#000;opacity:0}
-#cur.show{opacity:1}
-#cur.big{width:44px;height:44px;margin:-22px 0 0 -22px}
-#cur.play{width:78px;height:78px;margin:-39px 0 0 -39px;background:#fff}
 @keyframes rxfly{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-240px) scale(1.4) rotate(var(--rot));opacity:0}}
 .rxf{position:fixed;z-index:2147483647;pointer-events:none;font-size:26px;animation:rxfly 1.3s cubic-bezier(.2,.7,.3,1) forwards}
-@media (prefers-reduced-motion:reduce){#cur{display:none}.rxf{display:none}}
+@media (prefers-reduced-motion:reduce){.rxf{display:none}}
 
 .v{border-radius:24px;transition:box-shadow .25s}.v:hover{box-shadow:0 0 0 2px #ff4fd8,0 0 34px #8b5cff99}
 @media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
@@ -311,7 +311,7 @@ header .w{will-change:transform,opacity}
 <p class="sp-by">Tanish Khandelwal · Content Creator, Shoot Director</p>
 </div></div></div>
 <dialog id="player"><button aria-label="Close">✕</button><div id="screen"></div>
-<div class="rx" id="rx" hidden><form class="rn" id="rn" hidden><label for="rn-i">Your name, so Tanish knows who liked it</label><div><input id="rn-i" maxlength="40" placeholder="Your name" autocomplete="name"><button type="submit" class="rb on">React</button><button type="button" class="rb" id="rn-s">Skip</button></div><small>Only Tanish can see this. It is never shown on the site.</small></form><button class="rb" data-r="like" aria-label="Like">❤️ <b>0</b></button><button class="rb" data-r="fire" aria-label="Fire">🔥 <b>0</b></button><button class="rb" data-r="clap" aria-label="Clap">👏 <b>0</b></button><span class="rl">Tap to react</span></div></dialog>
+<div class="rx" id="rx" hidden><form class="rn" id="rn" hidden><label for="rn-i">Your name, so Tanish knows who liked it</label><div><input id="rn-i" maxlength="40" placeholder="Your name" autocomplete="name"><button type="submit" class="rb on">React</button><button type="button" class="rb" id="rn-s">Skip</button></div><small>Only Tanish can see this. It is never shown on the site.</small></form><button class="rb" data-r="like" aria-label="Like">❤️ <b>0</b></button><button class="rb" data-r="fire" aria-label="Fire">🔥 <b>0</b></button><button class="rb" data-r="clap" aria-label="Clap">👏 <b>0</b></button><button type="button" class="rshare" id="rshare">Share</button></div></dialog>
 
 <script>
 /* ========== EDIT ONLY THIS BLOCK ========== */
@@ -516,7 +516,7 @@ function open_(v){
   track("video_play", { video_title: v.title, video_category: v.cat });
   { $("#player").className = "cinema" + ((v.wide || v.crop) ? "" : " pt"); cinema(v); $("#player").showModal(); loadReactions(v); return; }
 }
-let rxId = "", rxTitle = "";
+let rxId = "", rxTitle = "", rxVideo = null;
 function rxKey(v){ return String(v.id).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80); }
 function rxPaint(c, mine){
   document.querySelectorAll("#rx .rb[data-r]").forEach(b => {
@@ -526,7 +526,7 @@ function rxPaint(c, mine){
 }
 function rxMine(){ try { return JSON.parse(localStorage.getItem("tk_rx_" + rxId) || "{}"); } catch (e) { return {}; } }
 function loadReactions(v){
-  const box = $("#rx"); box.hidden = true; $("#rn").hidden = true; rxPending = null; rxId = rxKey(v); rxTitle = v.title || "";
+  const box = $("#rx"); box.hidden = true; $("#rn").hidden = true; rxPending = null; rxId = rxKey(v); rxTitle = v.title || ""; rxVideo = v;
   fetch("/api/react?v=" + encodeURIComponent(rxId)).then(r => r.json()).then(j => {
     if (!j || !j.counts || rxKey(v) !== rxId) return;
     box._c = j.counts; rxPaint(j.counts, rxMine()); box.hidden = false;
@@ -542,7 +542,7 @@ function rxSend(r, on, v){
     .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); } }).catch(() => {});
 }
 
-/* --- extras: 3D tilt on video cards, cursor ring (desktop only) --- */
+/* --- extras: 3D tilt on video cards, (desktop only) --- */
 (function(){
   const fine = matchMedia("(hover:hover) and (pointer:fine)").matches, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
   if (!fine || calm) return;
@@ -555,18 +555,38 @@ function rxSend(r, on, v){
     }
   }, { passive: true });
   document.addEventListener("pointerout", e => { const v = e.target.closest && e.target.closest(".v"); if (v && !v.contains(e.relatedTarget)) { v.style.transform = ""; } });
-  const c = document.createElement("div"); c.id = "cur"; document.body.append(c);
-  let x = 0, y = 0, tx = 0, ty = 0, on = false;
-  document.addEventListener("pointermove", e => {
-    tx = e.clientX; ty = e.clientY; if (!on) { x = tx; y = ty; on = true; c.classList.add("show"); }
-    const t = e.target.closest ? e.target.closest(".v,a,button,input,.f,[role=button]") : null;
-    const card = t && t.classList.contains("v") && !t.closest("dialog");
-    c.classList.toggle("play", !!card); c.classList.toggle("big", !!t && !card);
-    c.textContent = card ? "PLAY" : "";
-  }, { passive: true });
-  document.addEventListener("pointerleave", () => { on = false; c.classList.remove("show"); });
-  (function loop(){ x += (tx - x) * 0.2; y += (ty - y) * 0.2; c.style.transform = "translate(" + x + "px," + y + "px)"; requestAnimationFrame(loop); })();
 })();
+/* --- extras: hero spotlight follows the mouse, magnetic buttons, count-up (desktop mouse only) --- */
+(function(){
+  const fine = matchMedia("(hover:hover) and (pointer:fine)").matches, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const hd = document.querySelector("header");
+  if (fine && !calm && hd) hd.addEventListener("pointermove", e => { const r = hd.getBoundingClientRect(); hd.style.setProperty("--hx", (e.clientX - r.left) + "px"); hd.style.setProperty("--hy", (e.clientY - r.top) + "px"); }, { passive: true });
+  if (fine && !calm) document.querySelectorAll(".btn").forEach(b => {
+    b.classList.add("mag");
+    b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.transform = "translate(" + ((e.clientX - r.left - r.width / 2) * 0.22).toFixed(1) + "px," + ((e.clientY - r.top - r.height / 2) * 0.3).toFixed(1) + "px)"; });
+    b.addEventListener("pointerleave", () => { b.style.transform = ""; });
+  });
+  const big = document.querySelector(".card .big");
+  if (big && /^\d+M\+$/.test(big.textContent.trim()) && !calm && "IntersectionObserver" in window) {
+    const n = parseInt(big.textContent, 10); big.textContent = "0M+";
+    new IntersectionObserver((en, ob) => { if (!en[0].isIntersecting) return; ob.disconnect(); const t0 = performance.now();
+      (function f(t){ const k = Math.min(1, (t - t0) / 1400); big.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))) + "M+"; if (k < 1) requestAnimationFrame(f); })(t0); }, { threshold: 0.6 }).observe(big);
+  }
+})();
+/* --- share a single video: site address + ?v=<video> opens it straight away --- */
+function shareUrl(v){ return location.origin + location.pathname + "?v=" + encodeURIComponent(rxKey(v)); }
+function shareVideo(v, btn){
+  const url = shareUrl(v); track("share_video", { video_title: v.title });
+  const done = () => { btn.textContent = "Link copied \u2713"; btn.classList.add("ok"); setTimeout(() => { btn.textContent = "Share"; btn.classList.remove("ok"); }, 2000); };
+  if (navigator.share) { navigator.share({ title: v.title + " | Tanish Khandelwal", url }).catch(() => {}); return; }
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(done).catch(() => prompt("Copy this link", url)); else prompt("Copy this link", url);
+}
+(function(){
+  const m = /[?&]v=([^&]+)/.exec(location.search); if (!m || /[?&]watch=new\b/.test(location.search)) return;
+  const k = decodeURIComponent(m[1]), v = VIDEOS.find(x => x.id && rxKey(x) === k);
+  if (v) { try { sessionStorage.setItem("tk_sp", "1"); } catch (e) {} setTimeout(() => open_(v), 600); }
+})();
+
 /* --- extras: emoji burst when someone reacts --- */
 function rxBurst(btn){
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -591,6 +611,7 @@ function rxName(save){
   try { localStorage.setItem("tk_name", n); } catch (e) {}
   $("#rn").hidden = true; const r = rxPending; rxPending = null; if (r) { const bb = document.querySelector("#rx [data-r=" + r + "]"); if (bb) rxBurst(bb); rxSend(r, true); }
 }
+$("#rshare").onclick = () => rxVideo && shareVideo(rxVideo, $("#rshare"));
 $("#rn").addEventListener("submit", e => { e.preventDefault(); rxName(true); });
 $("#rn-s").onclick = () => rxName(false);
 $("#player button").onclick = () => $("#player").close();
@@ -732,6 +753,7 @@ function addClip(host, m, show, hide){
 
 function startSplash(m){
   let seen = false; try { seen = sessionStorage.getItem("tk_sp") === m.key; } catch (e) {}
+  if (/[?&]v=/.test(location.search) && !location.search.includes("splash")) return;
   if (seen && !location.search.includes("splash") && !/[?&]watch=new\b/.test(location.search) && location.hash !== "#new") return;
   const sp = $("#sp"), media = $("#sp-media"), go = $("#sp-go");
   $("#sp-label").textContent = m.label; $("#sp-title").textContent = m.title;
