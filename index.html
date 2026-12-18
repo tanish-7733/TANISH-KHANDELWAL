@@ -196,6 +196,11 @@ header h1 em:hover{animation:glitch .5s steps(2) 1}
 @keyframes swh{0%{opacity:0;transform:translate(-50%,10px)}12%,80%{opacity:1;transform:translate(-50%,0)}100%{opacity:0}}
 #inst{display:none;margin-left:12px;background:none;border:1px solid #ffffff40;color:inherit;border-radius:999px;padding:4px 12px;font:600 12px Inter,sans-serif;cursor:pointer}
 #inst.on{display:inline-block}
+.cin-pad{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px;background:#0b0b14;color:#9a9ab0;font:600 12px Inter,sans-serif;letter-spacing:.06em;border-top:1px solid #1d1c2b;touch-action:pan-y}
+.cin-pad span{font-size:22px;color:#fff;line-height:1}
+@media(hover:none){.cin:has(iframe) .cin-pad{display:flex}}
+@media (orientation:landscape) and (max-height:520px) and (hover:none){dialog.cinema .cin-pad{display:none!important}}
+.sbtn{border:1px solid var(--line);border-radius:99px;padding:6px 14px;font:700 13px Inter,sans-serif;background:transparent;color:var(--ink);cursor:pointer}
 .v{transform-style:preserve-3d;will-change:transform}
 .v.tilt{transition:box-shadow .25s,transform .12s ease-out}
 .v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
@@ -602,6 +607,7 @@ function cinema(v){
     if (r) { Promise.resolve(r.call(st)).then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {}); }
     else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
   };
+  const pad = el("div", "cin-pad"); pad.innerHTML = "<span>\u2039</span><b>Swipe here for next video</b><span>\u203A</span>"; w.append(pad);
   $("#screen").replaceChildren(w);
   vid.play().catch(() => {});
 }
@@ -756,6 +762,7 @@ function shareVideo(v, btn){
     VIDEOS.filter(v => v.id).forEach(v => out.push(["Play " + v.title, "Video", () => open_(v)]));
     if (ME.whatsapp) out.push(["Message Tanish on WhatsApp", "Contact", () => window.open("https://wa.me/" + ME.whatsapp, "_blank", "noopener")]);
     if (ME.instagram) out.push(["Open Instagram", "Contact", () => window.open("https://instagram.com/" + ME.instagram, "_blank", "noopener")]);
+    out.push(["Surprise me (random video)", "Action", surprise]);
     out.push(["Copy site link", "Action", () => { navigator.clipboard && navigator.clipboard.writeText(location.origin + location.pathname); }]);
     return out;
   };
@@ -803,7 +810,7 @@ function shareVideo(v, btn){
   const touch = matchMedia("(hover:none)").matches;
   const prevOf = v => { const l = VIDEOS.filter(x => x.id), i = l.findIndex(x => x.id === v.id); return l.length > 1 ? l[(i - 1 + l.length) % l.length] : null; };
   let sx = 0, sy = 0, st = 0, on = false;
-  document.addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".cin-in"); on = !!t && !e.target.closest(".cin-bar,.cin-up") && !t.querySelector("iframe"); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); } }, { passive: true });
+  document.addEventListener("touchstart", e => { const t = e.target.closest && e.target.closest(".cin-in,.cin-pad,.cin-h"); on = !!t && !e.target.closest(".cin-bar,.cin-up") && (!t.classList.contains("cin-in") || !t.querySelector("iframe")); if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now(); } }, { passive: true });
   document.addEventListener("touchend", e => {
     if (!on || !rxVideo) return; on = false;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
@@ -823,6 +830,35 @@ function shareVideo(v, btn){
   ib.onclick = () => { if (!dp) return; dp.prompt(); dp.userChoice.finally(() => { dp = null; ib.classList.remove("on"); }); track("install_click"); };
   addEventListener("appinstalled", () => { ib.classList.remove("on"); track("app_installed"); });
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+})();
+
+/* --- extras: Surprise me, shake to shuffle, tilt the hero glow with the phone --- */
+function surprise(){
+  const l = VIDEOS.filter(x => x.id), cur = typeof rxVideo !== "undefined" && rxVideo && $("#player").open ? rxVideo.id : "";
+  const pool = l.filter(x => x.id !== cur); if (!pool.length) return;
+  const v = pool[Math.floor(Math.random() * pool.length)]; track("surprise_me", { video_title: v.title }); closeFS(); open_(v);
+}
+(function(){
+  const sb = el("button", "sbtn", "\uD83C\uDFB2 Surprise me"); sb.onclick = surprise; $("#filters").append(sb);
+  let last = 0, cool = 0, hits = 0, lt = 0;
+  addEventListener("devicemotion", e => {
+    const a = e.accelerationIncludingGravity; if (!a) return;
+    const f = Math.abs(a.x || 0) + Math.abs(a.y || 0) + Math.abs(a.z || 0), now = Date.now();
+    if (Math.abs(f - last) > 32) { if (now - lt < 900) hits++; else hits = 1; lt = now; }
+    last = f;
+    if (hits >= 3 && now > cool && !document.querySelector("dialog[open]") && !document.querySelector(".sp:not([hidden])")) {
+      cool = now + 6000; hits = 0; const s = el("div", "swhint", "\uD83C\uDFB2 Shake! Playing a surprise video"); document.body.append(s); setTimeout(() => s.remove(), 3300);
+      if (navigator.vibrate) { try { navigator.vibrate([20, 40, 20]); } catch (x) {} }
+      surprise();
+    }
+  }, { passive: true });
+  const hd = document.querySelector("header");
+  if (hd && matchMedia("(hover:none)").matches && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+    addEventListener("deviceorientation", e => {
+      if (e.gamma == null) return;
+      const x = Math.max(-1, Math.min(1, e.gamma / 35)), y = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 35));
+      hd.style.setProperty("--hx", (50 + x * 45) + "%"); hd.style.setProperty("--hy", (35 + y * 40) + "%");
+    }, { passive: true });
 })();
 
 /* --- extras: confetti when someone taps a contact button --- */
