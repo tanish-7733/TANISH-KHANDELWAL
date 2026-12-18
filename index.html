@@ -66,6 +66,8 @@ dialog.cinema #screen{flex:none}
 .cin-h h3{margin:0;color:#fff;font:700 clamp(16px,3.4vw,24px)/1.2 Inter,sans-serif}
 .cin-st{background:#000;display:flex;align-items:center;justify-content:center;width:100%;max-height:calc(96vh - 190px)}
 .cin-in{position:relative;aspect-ratio:16/9;width:100%;max-width:calc((96vh - 190px)*16/9);overflow:hidden;background:#000;cursor:pointer}
+dialog.cinema.pt{width:min(94vw,440px)}
+.cin-in.pt{aspect-ratio:9/16;width:auto;height:min(70vh,720px);max-width:100%}
 .cin-st:fullscreen{max-height:none;height:100%}
 .cin-st:fullscreen .cin-in{width:auto;height:100%;max-width:100%;max-height:100%}
 .cin-st:-webkit-full-screen{max-height:none;height:100%}
@@ -320,7 +322,8 @@ const VIDEOS = [
   {title:"Event aftermovie", cat:"Events", type:"drive", id:"1NDkjkB4ohQ64F8ZuqbhbngROmJXzJyd2", thumb:"thumbs/event-aftermovie.jpg", wide:true},
   {title:"Event aftermovie 2", cat:"Events", type:"drive", id:"1rf-C2a7cokCW80at-Q9WPvBMdSROntKX", thumb:"thumbs/event-aftermovie-2.jpg", wide:true},
   {title:"Music video", cat:"Music", type:"drive", id:"19e2A-XR94Jy6xhbrmYCyfLyinwy-Lh4Z", thumb:"thumbs/music-video.jpg", wide:true},
-  {title:"Short film", cat:"Films", type:"drive", id:"1pqtnV1RqN8DKH6hADRBqYDysDFWDaTxe", thumb:"thumbs/short-film.jpg", wide:true}
+  {title:"Short film", cat:"Films", type:"drive", id:"1pqtnV1RqN8DKH6hADRBqYDysDFWDaTxe", thumb:"thumbs/short-film.jpg", wide:true},
+  {title:"Annual function recap", cat:"Events", type:"drive", id:"105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", thumb:"thumbs/annual-function-recap.jpg", wide:true, crop:true}
 ];
 
 /* Add only real quotes, with permission:
@@ -354,7 +357,7 @@ const LATEST = {
      It is pinned and beats the Instagram feed. Set video: null to go back to the Instagram feed / announcement.
      preview = short muted clip that plays on the card (saved in videos/previews/).
      Share link for social media: your site address + /?watch=new  (opens the New release screen with the video playing). */
-  video: { title: "New Happy Public School Annual Function Recap", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true, cinema: true },
+  video: { title: "New Happy Public School Annual Function Recap", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true, crop: true, badge: "New release" },
   watch: "",
   preview: "videos/previews/new-release.mp4",
   wide: true
@@ -442,23 +445,26 @@ function draw(cat){
 function fmt(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 function cinema(v){
   const w = el("div"); w.className = "cin";
-  w.innerHTML = '<div class="cin-h"><span class="cin-pill">\u25CF NEW RELEASE</span><h3></h3></div>' +
+  w.innerHTML = '<div class="cin-h"><span class="cin-pill"></span><h3></h3></div>' +
     '<div class="cin-st"><div class="cin-in"><video playsinline preload="auto"></video><div class="cin-ld">LOADING FILM\u2026</div>' +
     '<button class="cin-big" aria-label="Play">\u25B6</button>' +
     '<div class="cin-bar"><button class="pp" aria-label="Play or pause">\u25B6</button><span class="t">0:00</span><input class="cin-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="d">0:00</span><button class="mu" aria-label="Mute">\uD83D\uDD0A</button><button class="fs" aria-label="Fullscreen">\u26F6</button></div></div></div>';
-  w.querySelector("h3").textContent = v.title;
+  w.querySelector("h3").textContent = v.title; w.querySelector(".cin-pill").textContent = "\u25CF " + String(v.badge || v.cat || "Film").toUpperCase();
+  if (!(v.wide || v.crop)) w.querySelector(".cin-in").classList.add("pt");
+  if (!v.crop) w.querySelector("video").style.objectFit = "contain";
   const q = s => w.querySelector(s), inn = q(".cin-in"), st = q(".cin-st"), vid = q("video"), ld = q(".cin-ld"), seek = q(".cin-seek");
   let idle = 0, ok = false;
   const tEl = q(".t"), dEl = q(".d"), ppEl = q(".pp"), muEl = q(".mu");
   const wake = () => { inn.classList.remove("idle"); clearTimeout(idle); if (!vid.paused) idle = setTimeout(() => inn.classList.add("idle"), 2500); };
-  vid.src = v.stream || ("https://drive.usercontent.google.com/download?id=" + v.id + "&export=download&confirm=t");
+  vid.src = v.stream || (v.type === "drive" ? "https://drive.usercontent.google.com/download?id=" + v.id + "&export=download&confirm=t" : v.id);
   const toggle = () => { vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
   const fallback = () => {
-    if (ok || w.dataset.fb) return; w.dataset.fb = 1; clearTimeout(idle);
+    if (ok || w.dataset.fb || v.type !== "drive") return; w.dataset.fb = 1; clearTimeout(idle);
+    const pt = inn.classList.contains("pt"), FW = pt ? 540 : 1280, FH = pt ? 960 : 720;
     const f = el("iframe"); f.src = "https://drive.google.com/file/d/" + v.id + "/preview"; f.allow = "autoplay; fullscreen"; f.allowFullscreen = true; f.title = v.title;
     /* Drive lays its player out for a big window, so render it at 1280x720 and scale it to fit the 16:9 box. */
-    f.style.cssText = "position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0";
-    const fit = () => { f.style.transform = "scale(" + (inn.clientWidth / 1280) + ")"; };
+    f.style.cssText = "position:absolute;left:0;top:0;width:" + FW + "px;height:" + FH + "px;border:0;transform-origin:0 0";
+    const fit = () => { f.style.transform = "scale(" + (inn.clientWidth / FW) + ")"; };
     inn.replaceChildren(f); inn.style.cursor = "default"; fit();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(inn); else addEventListener("resize", fit);
     track("cinema_fallback");
@@ -490,14 +496,7 @@ function cinema(v){
 function open_(v){
   if (!v.id) return;
   track("video_play", { video_title: v.title, video_category: v.cat });
-  if (v.stream || (v.type === "drive" && v.cinema)) { $("#player").className = "cinema"; cinema(v); $("#player").showModal(); loadReactions(v); return; }
-  const m = el(v.type === "drive" ? "iframe" : "video");
-  if (v.type === "drive") { m.src = "https://drive.google.com/file/d/" + v.id + "/preview"; m.allow = "autoplay; fullscreen"; m.allowFullscreen = true; m.title = v.title; }
-  else { m.src = v.id; m.controls = true; m.autoplay = true; m.playsInline = true; }
-  $("#player").className = v.wide ? "wide" : "";
-  $("#screen").replaceChildren(m);
-  $("#player").showModal();
-  loadReactions(v);
+  { $("#player").className = "cinema" + ((v.wide || v.crop) ? "" : " pt"); cinema(v); $("#player").showModal(); loadReactions(v); return; }
 }
 let rxId = "";
 function rxKey(v){ return String(v.id).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80); }
