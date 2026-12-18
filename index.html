@@ -58,6 +58,29 @@ dialog{margin:auto;border:0;background:#000;border-radius:14px;width:min(92vw,42
 dialog.wide{width:min(94vw,960px);height:min(70vh,540px)}
 dialog[open]{display:flex;flex-direction:column}
 #screen{flex:1;min-height:0}
+
+dialog.cinema{width:min(96vw,1040px);height:fit-content;max-height:96vh;background:#07060f;border:1px solid #ffffff1f;box-shadow:0 30px 80px #000a,0 0 80px #7b3cff22}
+dialog.cinema #screen{flex:none}
+.cin-h{padding:14px 60px 12px 16px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.cin-pill{font:700 11px Inter,sans-serif;letter-spacing:.16em;color:#d9ff3f;border:1px solid #d9ff3f88;border-radius:999px;padding:5px 11px}
+.cin-h h3{margin:0;color:#fff;font:700 clamp(16px,3.4vw,24px)/1.2 Inter,sans-serif}
+.cin-st{background:#000;display:flex;align-items:center;justify-content:center;width:100%;max-height:calc(96vh - 190px)}
+.cin-in{position:relative;aspect-ratio:16/9;width:100%;max-width:calc((96vh - 190px)*16/9);overflow:hidden;background:#000;cursor:pointer}
+.cin-st:fullscreen{max-height:none;height:100%}
+.cin-st:fullscreen .cin-in{width:auto;height:100%;max-width:100%;max-height:100%}
+.cin-st:-webkit-full-screen{max-height:none;height:100%}
+.cin-st:-webkit-full-screen .cin-in{width:auto;height:100%;max-width:100%}
+.cin-in video,.cin-in iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+.cin-ld{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:600 13px Inter,sans-serif;letter-spacing:.12em;background:radial-gradient(circle at 50% 40%,#3a1a6e,#07060f);pointer-events:none;transition:opacity .4s}
+.cin-ld.off{opacity:0}
+.cin-big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:68px;border-radius:50%;border:0;background:linear-gradient(135deg,#ff4fd8,#4fc3ff);color:#07060f;font-size:26px;cursor:pointer;transition:opacity .25s,transform .25s}
+.cin-in.play .cin-big{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(1.4)}
+.cin-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:26px 12px 10px;background:linear-gradient(transparent,#000c);color:#fff;font:600 12px Inter,sans-serif;transition:opacity .3s;font-variant-numeric:tabular-nums}
+.cin-in.play.idle .cin-bar{opacity:0}
+.cin-in.play.idle{cursor:none}
+dialog.cinema .cin-bar button{position:static;width:34px;height:34px;border-radius:8px;background:none;color:#fff;font-size:16px;flex:none}
+.cin-seek{flex:1;min-width:0;accent-color:#ff4fd8;height:4px;cursor:pointer}
+@media(max-width:560px){.cin-bar{gap:6px;padding:20px 8px 6px}.cin-big{width:56px;height:56px}}
 .rx{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0b0b14;flex-wrap:wrap}
 .rx[hidden]{display:none}
 .rx .rb{position:static;width:auto;height:auto;border-radius:999px;padding:7px 14px;background:#1c1c2b;color:#fff;font:600 14px Inter,sans-serif;display:inline-flex;gap:7px;align-items:center;border:1px solid #2c2c40;transition:transform .15s,background .2s}
@@ -331,7 +354,7 @@ const LATEST = {
      It is pinned and beats the Instagram feed. Set video: null to go back to the Instagram feed / announcement.
      preview = short muted clip that plays on the card (saved in videos/previews/).
      Share link for social media: your site address + /?watch=new  (opens the New release screen with the video playing). */
-  video: { title: "New Happy Public School Annual Function Recap", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true },
+  video: { title: "New Happy Public School Annual Function Recap", type: "drive", id: "105xNjlOwpMhXCftbb4WD9gm_a0sUkv3F", wide: true, cinema: true },
   watch: "",
   preview: "videos/previews/new-release.mp4",
   wide: true
@@ -415,9 +438,54 @@ function draw(cat){
   });
 }
 
+
+function fmt(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+function cinema(v){
+  const w = el("div"); w.className = "cin";
+  w.innerHTML = '<div class="cin-h"><span class="cin-pill">\u25CF NEW RELEASE</span><h3></h3></div>' +
+    '<div class="cin-st"><div class="cin-in"><video playsinline preload="auto"></video><div class="cin-ld">LOADING FILM\u2026</div>' +
+    '<button class="cin-big" aria-label="Play">\u25B6</button>' +
+    '<div class="cin-bar"><button class="pp" aria-label="Play or pause">\u25B6</button><span class="t">0:00</span><input class="cin-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="d">0:00</span><button class="mu" aria-label="Mute">\uD83D\uDD0A</button><button class="fs" aria-label="Fullscreen">\u26F6</button></div></div></div>';
+  w.querySelector("h3").textContent = v.title;
+  const q = s => w.querySelector(s), inn = q(".cin-in"), st = q(".cin-st"), vid = q("video"), ld = q(".cin-ld"), seek = q(".cin-seek");
+  let idle = 0, ok = false;
+  const tEl = q(".t"), dEl = q(".d"), ppEl = q(".pp"), muEl = q(".mu");
+  const wake = () => { inn.classList.remove("idle"); clearTimeout(idle); if (!vid.paused) idle = setTimeout(() => inn.classList.add("idle"), 2500); };
+  vid.src = v.stream || ("https://drive.usercontent.google.com/download?id=" + v.id + "&export=download&confirm=t");
+  const toggle = () => { vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
+  const fallback = () => {
+    if (ok || w.dataset.fb) return; w.dataset.fb = 1; clearTimeout(idle);
+    const f = el("iframe"); f.src = "https://drive.google.com/file/d/" + v.id + "/preview"; f.allow = "autoplay; fullscreen"; f.allowFullscreen = true; f.title = v.title;
+    inn.replaceChildren(f); inn.style.cursor = "default"; track("cinema_fallback");
+  };
+  vid.addEventListener("loadeddata", () => { ok = true; ld.classList.add("off"); });
+  vid.addEventListener("loadedmetadata", () => { dEl.textContent = fmt(vid.duration); });
+  vid.addEventListener("error", fallback);
+  const to = setTimeout(fallback, 9000); vid.addEventListener("loadeddata", () => clearTimeout(to));
+  vid.addEventListener("play", () => { inn.classList.add("play"); ppEl.textContent = "\u275A\u275A"; wake(); });
+  vid.addEventListener("pause", () => { ppEl.textContent = "\u25B6"; inn.classList.remove("idle"); });
+  vid.addEventListener("ended", () => { inn.classList.remove("play"); ppEl.textContent = "\u25B6"; });
+  vid.addEventListener("timeupdate", () => { tEl.textContent = fmt(vid.currentTime); if (vid.duration) seek.value = vid.currentTime / vid.duration * 1000; });
+  seek.addEventListener("input", () => { if (vid.duration) vid.currentTime = seek.value / 1000 * vid.duration; });
+  inn.addEventListener("click", e => { if (e.target.closest(".cin-bar")) return; toggle(); wake(); });
+  inn.addEventListener("mousemove", wake); inn.addEventListener("touchstart", wake, { passive: true });
+  q(".cin-big").onclick = e => { e.stopPropagation(); toggle(); };
+  ppEl.onclick = toggle;
+  muEl.onclick = () => { vid.muted = !vid.muted; muEl.textContent = vid.muted ? "\uD83D\uDD07" : "\uD83D\uDD0A"; };
+  q(".fs").onclick = () => {
+    const d = document; const on = d.fullscreenElement || d.webkitFullscreenElement;
+    if (on) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    const r = st.requestFullscreen || st.webkitRequestFullscreen;
+    if (r) { Promise.resolve(r.call(st)).then(() => { try { screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {}); }
+    else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen();
+  };
+  $("#screen").replaceChildren(w);
+  vid.play().catch(() => {});
+}
 function open_(v){
   if (!v.id) return;
   track("video_play", { video_title: v.title, video_category: v.cat });
+  if (v.stream || (v.type === "drive" && v.cinema)) { $("#player").className = "cinema"; cinema(v); $("#player").showModal(); loadReactions(v); return; }
   const m = el(v.type === "drive" ? "iframe" : "video");
   if (v.type === "drive") { m.src = "https://drive.google.com/file/d/" + v.id + "/preview"; m.allow = "autoplay; fullscreen"; m.allowFullscreen = true; m.title = v.title; }
   else { m.src = v.id; m.controls = true; m.autoplay = true; m.playsInline = true; }
