@@ -456,7 +456,12 @@ function cinema(v){
   const fallback = () => {
     if (ok || w.dataset.fb) return; w.dataset.fb = 1; clearTimeout(idle);
     const f = el("iframe"); f.src = "https://drive.google.com/file/d/" + v.id + "/preview"; f.allow = "autoplay; fullscreen"; f.allowFullscreen = true; f.title = v.title;
-    inn.replaceChildren(f); inn.style.cursor = "default"; track("cinema_fallback");
+    /* Drive lays its player out for a big window, so render it at 1280x720 and scale it to fit the 16:9 box. */
+    f.style.cssText = "position:absolute;left:0;top:0;width:1280px;height:720px;border:0;transform-origin:0 0";
+    const fit = () => { f.style.transform = "scale(" + (inn.clientWidth / 1280) + ")"; };
+    inn.replaceChildren(f); inn.style.cursor = "default"; fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(inn); else addEventListener("resize", fit);
+    track("cinema_fallback");
   };
   vid.addEventListener("loadeddata", () => { ok = true; ld.classList.add("off"); });
   vid.addEventListener("loadedmetadata", () => { dEl.textContent = fmt(vid.duration); });
