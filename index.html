@@ -89,6 +89,12 @@ dialog.cinema .cin-bar button{position:static;width:34px;height:34px;border-radi
 .rx .rb:active{transform:scale(.92)}
 .rx .rb.on{background:linear-gradient(135deg,#ff4fd8,#4fc3ff);border-color:transparent;color:#0b0b14}
 .rx .rb b{font-weight:700;min-width:1ch;font-variant-numeric:tabular-nums}
+.rn{flex-basis:100%;display:flex;flex-direction:column;gap:6px;margin-bottom:4px}
+.rn[hidden]{display:none}
+.rn label{color:#fff;font:600 13px Inter,sans-serif}
+.rn div{display:flex;gap:8px;flex-wrap:wrap}
+.rn input{flex:1;min-width:140px;padding:9px 12px;border-radius:10px;border:1px solid #2c2c40;background:#15141f;color:#fff;font:500 14px Inter,sans-serif}
+.rn small{color:#9a9ab0;font:500 11px Inter,sans-serif}
 .rx .rl{margin-left:auto;color:#9a9ab0;font:500 12px Inter,sans-serif}
 dialog::backdrop{background:#000d}
 dialog iframe,dialog video{width:100%;height:100%;border:0}
@@ -292,7 +298,7 @@ header .w{will-change:transform,opacity}
 <p class="sp-by">Tanish Khandelwal · Content Creator, Shoot Director</p>
 </div></div></div>
 <dialog id="player"><button aria-label="Close">✕</button><div id="screen"></div>
-<div class="rx" id="rx" hidden><button class="rb" data-r="like" aria-label="Like">❤️ <b>0</b></button><button class="rb" data-r="fire" aria-label="Fire">🔥 <b>0</b></button><button class="rb" data-r="clap" aria-label="Clap">👏 <b>0</b></button><span class="rl">Tap to react</span></div></dialog>
+<div class="rx" id="rx" hidden><form class="rn" id="rn" hidden><label for="rn-i">Your name, so Tanish knows who liked it</label><div><input id="rn-i" maxlength="40" placeholder="Your name" autocomplete="name"><button type="submit" class="rb on">React</button><button type="button" class="rb" id="rn-s">Skip</button></div><small>Only Tanish can see this. It is never shown on the site.</small></form><button class="rb" data-r="like" aria-label="Like">❤️ <b>0</b></button><button class="rb" data-r="fire" aria-label="Fire">🔥 <b>0</b></button><button class="rb" data-r="clap" aria-label="Clap">👏 <b>0</b></button><span class="rl">Tap to react</span></div></dialog>
 
 <script>
 /* ========== EDIT ONLY THIS BLOCK ========== */
@@ -497,30 +503,45 @@ function open_(v){
   track("video_play", { video_title: v.title, video_category: v.cat });
   { $("#player").className = "cinema" + ((v.wide || v.crop) ? "" : " pt"); cinema(v); $("#player").showModal(); loadReactions(v); return; }
 }
-let rxId = "";
+let rxId = "", rxTitle = "";
 function rxKey(v){ return String(v.id).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80); }
 function rxPaint(c, mine){
-  document.querySelectorAll("#rx .rb").forEach(b => {
+  document.querySelectorAll("#rx .rb[data-r]").forEach(b => {
     const r = b.dataset.r; b.querySelector("b").textContent = c[r] > 999 ? (c[r] / 1000).toFixed(1) + "k" : c[r];
     b.classList.toggle("on", !!mine[r]);
   });
 }
 function rxMine(){ try { return JSON.parse(localStorage.getItem("tk_rx_" + rxId) || "{}"); } catch (e) { return {}; } }
 function loadReactions(v){
-  const box = $("#rx"); box.hidden = true; rxId = rxKey(v);
+  const box = $("#rx"); box.hidden = true; $("#rn").hidden = true; rxPending = null; rxId = rxKey(v); rxTitle = v.title || "";
   fetch("/api/react?v=" + encodeURIComponent(rxId)).then(r => r.json()).then(j => {
     if (!j || !j.counts || rxKey(v) !== rxId) return;
     box._c = j.counts; rxPaint(j.counts, rxMine()); box.hidden = false;
   }).catch(() => {});
 }
-document.querySelectorAll("#rx .rb").forEach(b => b.onclick = () => {
-  const box = $("#rx"), r = b.dataset.r, mine = rxMine(), on = !mine[r], c = box._c || { like: 0, fire: 0, clap: 0 };
+function rxSend(r, on, v){
+  const box = $("#rx"), mine = rxMine(), c = box._c || { like: 0, fire: 0, clap: 0 };
   mine[r] = on; try { localStorage.setItem("tk_rx_" + rxId, JSON.stringify(mine)); } catch (e) {}
   c[r] = Math.max(0, c[r] + (on ? 1 : -1)); rxPaint(c, mine);
   track("video_reaction", { reaction: r, on: on, video_id: rxId });
-  fetch("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: rxId, r, on }) })
+  let name = ""; try { name = localStorage.getItem("tk_name") || ""; } catch (e) {}
+  fetch("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: rxId, r, on, name, title: rxTitle }) })
     .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); } }).catch(() => {});
+}
+let rxPending = null;
+document.querySelectorAll("#rx .rb[data-r]").forEach(b => b.onclick = () => {
+  const r = b.dataset.r, on = !rxMine()[r];
+  let asked = false; try { asked = localStorage.getItem("tk_name") !== null; } catch (e) { asked = true; }
+  if (on && !asked) { rxPending = r; $("#rn").hidden = false; $("#rn-i").focus(); return; }
+  rxSend(r, on);
 });
+function rxName(save){
+  const n = save ? $("#rn-i").value.trim().slice(0, 40) : "";
+  try { localStorage.setItem("tk_name", n); } catch (e) {}
+  $("#rn").hidden = true; const r = rxPending; rxPending = null; if (r) rxSend(r, true);
+}
+$("#rn").addEventListener("submit", e => { e.preventDefault(); rxName(true); });
+$("#rn-s").onclick = () => rxName(false);
 $("#player button").onclick = () => $("#player").close();
 $("#player").addEventListener("close", () => { $("#screen").replaceChildren(); $("#rx").hidden = true; });
 

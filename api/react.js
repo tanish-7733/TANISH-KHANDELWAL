@@ -26,11 +26,11 @@ module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (!URL_ || !TOKEN) return res.status(200).json({ counts: null });
   try {
-    let v, r, on;
+    let v, r, on, name, title;
     if (req.method === "POST") {
       let b = req.body;
       if (typeof b === "string") { try { b = JSON.parse(b); } catch (e) { b = {}; } }
-      ({ v, r, on } = b || {});
+      ({ v, r, on, name, title } = b || {});
     } else v = (req.query || {}).v;
     v = String(v || "");
     if (!/^[\w.\/-]{1,80}$/.test(v)) return res.status(200).json({ counts: null });
@@ -39,6 +39,11 @@ module.exports = async (req, res) => {
       const cur = Number((await redis(["HGET", key, r])) || 0);
       if (on) await redis(["HINCRBY", key, r, 1]);
       else if (cur > 0) await redis(["HINCRBY", key, r, -1]);
+      // activity log, only Tanish can read it (api/admin.js)
+      const clean = x => String(x || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
+      const entry = JSON.stringify({ t: Date.now(), v, title: clean(title), r, on: !!on, name: clean(name) });
+      await redis(["LPUSH", "tk:reactlog", entry]);
+      await redis(["LTRIM", "tk:reactlog", 0, 1999]);
     }
     return res.status(200).json({ counts: await counts(key) });
   } catch (e) {

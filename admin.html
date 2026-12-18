@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Reactions</title>
+<style>
+body{margin:0;background:#08060f;color:#f4f1ff;font:15px/1.5 Inter,system-ui,sans-serif;padding:20px}
+h1{font-size:22px;margin:0 0 14px}
+input,button{font:inherit;padding:10px 14px;border-radius:10px;border:1px solid #2c2c40;background:#15141f;color:#fff}
+button{background:linear-gradient(135deg,#ff4fd8,#4fc3ff);color:#08060f;font-weight:700;border:0;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+.sum div{background:#15141f;border:1px solid #2c2c40;border-radius:12px;padding:10px 14px}
+.sum b{display:block;font-size:22px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #22212f;white-space:nowrap}
+th{color:#9a9ab0;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.off{opacity:.45;text-decoration:line-through}
+#msg{color:#ff8a8a;margin:8px 0}
+</style></head><body>
+<h1>Who reacted</h1>
+<div class="row"><input id="k" type="password" placeholder="Password" autocomplete="current-password"><button id="go">Open</button></div>
+<div id="msg"></div><div class="sum" id="sum"></div>
+<div class="row"><select id="f" style="padding:10px;border-radius:10px;background:#15141f;color:#fff;border:1px solid #2c2c40" hidden></select></div>
+<div class="tw"><table id="t" hidden><thead><tr><th>When</th><th>Name</th><th>Video</th><th>Reaction</th></tr></thead><tbody></tbody></table></div>
+<script>
+const E={like:"\u2764\uFE0F",fire:"\uD83D\uDD25",clap:"\uD83D\uDC4F"};
+let LOG=[];
+const $=s=>document.querySelector(s);
+function draw(){
+  const f=$("#f").value, rows=LOG.filter(x=>!f||x.title===f);
+  const tb=$("#t tbody"); tb.replaceChildren();
+  const names=new Set(rows.filter(x=>x.on&&x.name).map(x=>x.name.toLowerCase()));
+  $("#sum").replaceChildren(...[["Reactions",rows.filter(x=>x.on).length],["Named people",names.size],["Anonymous",rows.filter(x=>x.on&&!x.name).length]].map(([a,b])=>{const d=document.createElement("div");const n=document.createElement("b");n.textContent=b;d.append(n,a);return d}));
+  rows.forEach(x=>{
+    const tr=document.createElement("tr"); if(!x.on) tr.className="off";
+    [new Date(x.t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}),x.name||"Anonymous",x.title||x.v,(E[x.r]||x.r)+(x.on?"":" removed")].forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});
+    tb.append(tr);
+  });
+}
+async function load(){
+  $("#msg").textContent="";
+  try{
+    const r=await fetch("/api/admin",{headers:{"x-admin-key":$("#k").value}}); const j=await r.json();
+    if(!r.ok){$("#msg").textContent=j.error||"Error";return}
+    LOG=j.log; try{sessionStorage.setItem("tk_ak",$("#k").value)}catch(e){}
+    const f=$("#f"); const titles=[...new Set(LOG.map(x=>x.title).filter(Boolean))];
+    f.replaceChildren(new Option("All videos",""),...titles.map(t=>new Option(t,t))); f.hidden=false; $("#t").hidden=false; draw();
+    if(!LOG.length)$("#msg").textContent="No reactions yet.";
+  }catch(e){$("#msg").textContent="Could not load."}
+}
+$("#go").onclick=load; $("#k").addEventListener("keydown",e=>{if(e.key==="Enter")load()}); $("#f").onchange=draw;
+try{const k=sessionStorage.getItem("tk_ak"); if(k){$("#k").value=k;load()}}catch(e){}
+</script></body></html>
