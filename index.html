@@ -128,6 +128,14 @@ header{background:radial-gradient(420px circle at var(--hx,72%) var(--hy,28%),#f
 .btn.mag{transition:transform .25s cubic-bezier(.2,.8,.3,1)}
 .rshare{margin-left:auto;background:none;border:1px solid #2c2c40;color:#cfcfe6;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;cursor:pointer;position:static;width:auto;height:auto}
 .rshare.ok{color:#d9ff3f;border-color:#d9ff3f88}
+body.grain::after{content:"";position:fixed;inset:-50%;z-index:9998;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain 1s steps(6) infinite}
+@keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-4%,3%)}40%{transform:translate(3%,-5%)}60%{transform:translate(-6%,-2%)}80%{transform:translate(5%,4%)}100%{transform:translate(0,0)}}
+.cin-up{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:16px;background:radial-gradient(circle at 50% 40%,#3a1a6ecc,#07060ff2);color:#fff;font-family:Inter,sans-serif}
+.cin-up small{letter-spacing:.16em;color:#d9ff3f;font-weight:700;font-size:11px}
+.cin-up b{font-size:clamp(16px,3.6vw,24px);max-width:90%}
+.cin-up div{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+dialog.cinema .cin-up button{position:static;width:auto;height:auto;border-radius:999px;padding:9px 18px;font:700 13px Inter,sans-serif;background:#1c1c2b;color:#fff;border:1px solid #2c2c40}
+dialog.cinema .cin-up button.go{background:linear-gradient(135deg,#ff4fd8,#4fc3ff);color:#07060f;border:0}
 .v{transform-style:preserve-3d;will-change:transform}
 .v.tilt{transition:box-shadow .25s,transform .12s ease-out}
 .v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
@@ -461,6 +469,7 @@ function draw(cat){
 
 
 function fmt(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
+function closeFS(){ const d = document; if (d.fullscreenElement && d.exitFullscreen) d.exitFullscreen().catch(() => {}); }
 function cinema(v){
   const w = el("div"); w.className = "cin";
   w.innerHTML = '<div class="cin-h"><span class="cin-pill"></span><h3></h3></div>' +
@@ -493,7 +502,20 @@ function cinema(v){
   const to = setTimeout(fallback, 9000); vid.addEventListener("loadeddata", () => clearTimeout(to));
   vid.addEventListener("play", () => { inn.classList.add("play"); ppEl.textContent = "\u275A\u275A"; wake(); });
   vid.addEventListener("pause", () => { ppEl.textContent = "\u25B6"; inn.classList.remove("idle"); });
-  vid.addEventListener("ended", () => { inn.classList.remove("play"); ppEl.textContent = "\u25B6"; });
+  vid.addEventListener("ended", () => {
+    inn.classList.remove("play"); ppEl.textContent = "\u25B6";
+    const list = VIDEOS.filter(x => x.id), i = list.findIndex(x => x.id === v.id), nx = list.length > 1 ? list[(i + 1) % list.length] : null;
+    if (!nx || inn.querySelector(".cin-up")) return;
+    const up = el("div", "cin-up"); let n = 6, tm = 0;
+    const go = el("button", "go", "Play now"), no = el("button", "", "Stay here"), lab = el("small", "", ""), ttl = el("b", "", nx.title), row = el("div");
+    row.append(go, no); up.append(lab, ttl, row); inn.append(up);
+    const stop = () => { clearInterval(tm); up.remove(); };
+    const run = () => { clearInterval(tm); stop(); closeFS(); open_(nx); };
+    const tick = () => { lab.textContent = "UP NEXT \u00B7 " + n + "s"; if (n-- <= 0) run(); };
+    tick(); tm = setInterval(tick, 1000);
+    go.onclick = e => { e.stopPropagation(); run(); }; no.onclick = e => { e.stopPropagation(); stop(); };
+    $("#player").addEventListener("close", stop, { once: true });
+  });
   vid.addEventListener("timeupdate", () => { tEl.textContent = fmt(vid.currentTime); if (vid.duration) seek.value = vid.currentTime / vid.duration * 1000; });
   seek.addEventListener("input", () => { if (vid.duration) vid.currentTime = seek.value / 1000 * vid.duration; });
   inn.addEventListener("click", e => { if (e.target.closest(".cin-bar")) return; toggle(); wake(); });
@@ -514,7 +536,7 @@ function cinema(v){
 function open_(v){
   if (!v.id) return;
   track("video_play", { video_title: v.title, video_category: v.cat });
-  { $("#player").className = "cinema" + ((v.wide || v.crop) ? "" : " pt"); cinema(v); $("#player").showModal(); loadReactions(v); return; }
+  { $("#player").className = "cinema" + ((v.wide || v.crop) ? "" : " pt"); cinema(v); if (!$("#player").open) $("#player").showModal(); loadReactions(v); return; }
 }
 let rxId = "", rxTitle = "", rxVideo = null;
 function rxKey(v){ return String(v.id).replace(/^https?:\/\/[^\/]+\//, "").slice(0, 80); }
@@ -568,9 +590,11 @@ function rxSend(r, on, v){
   });
   const big = document.querySelector(".card .big");
   if (big && /^\d+M\+$/.test(big.textContent.trim()) && !calm && "IntersectionObserver" in window) {
-    const n = parseInt(big.textContent, 10); big.textContent = "0M+";
+    const end = parseInt(big.textContent, 10) * 1000000, label = big.textContent.trim();
+    const show = n => n >= 1000000 ? label : n >= 1000 ? Math.floor(n / 1000) + "K+" : n + "+";
+    big.textContent = "0+";
     new IntersectionObserver((en, ob) => { if (!en[0].isIntersecting) return; ob.disconnect(); const t0 = performance.now();
-      (function f(t){ const k = Math.min(1, (t - t0) / 1400); big.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))) + "M+"; if (k < 1) requestAnimationFrame(f); })(t0); }, { threshold: 0.6 }).observe(big);
+      (function f(t){ const k = Math.min(1, (t - t0) / 6000); big.textContent = show(Math.round(end * (1 - Math.pow(1 - k, 1.35)))); if (k < 1) requestAnimationFrame(f); else big.textContent = label; })(t0); }, { threshold: 0.6 }).observe(big);
   }
 })();
 /* --- share a single video: site address + ?v=<video> opens it straight away --- */
@@ -585,6 +609,32 @@ function shareVideo(v, btn){
   const m = /[?&]v=([^&]+)/.exec(location.search); if (!m || /[?&]watch=new\b/.test(location.search)) return;
   const k = decodeURIComponent(m[1]), v = VIDEOS.find(x => x.id && rxKey(x) === k);
   if (v) { try { sessionStorage.setItem("tk_sp", "1"); } catch (e) {} setTimeout(() => open_(v), 600); }
+})();
+
+/* --- extras: heading decode effect, film grain, keyboard shortcuts in the player --- */
+(function(){
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
+  if (!calm && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver(en => en.forEach(x => {
+      if (!x.isIntersecting) return; io.unobserve(x.target);
+      const el_ = x.target, txt = el_.dataset.t, t0 = performance.now();
+      (function f(t){ const k = Math.min(1, (t - t0) / 900), n = Math.floor(txt.length * k);
+        el_.textContent = txt.slice(0, n) + txt.slice(n).replace(/[^ ]/g, () => "ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&"[Math.floor(Math.random() * 29)]);
+        if (k < 1) requestAnimationFrame(f); else el_.textContent = txt; })(t0);
+    }), { threshold: 0.8 });
+    document.querySelectorAll("section h2").forEach(h2 => { if (!h2.children.length && h2.textContent.trim()) { h2.dataset.t = h2.textContent; h2.setAttribute("aria-label", h2.textContent); io.observe(h2); } });
+  }
+  if (fine && !calm) document.body.classList.add("grain");
+  document.addEventListener("keydown", e => {
+    const d = $("#player"), v = d.querySelector(".cin video");
+    if (!d.open || !v || e.target.closest("input,textarea") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === " " || k === "k") { e.preventDefault(); v.paused ? v.play().catch(() => {}) : v.pause(); }
+    else if (k === "arrowright") { e.preventDefault(); v.currentTime = Math.min(v.duration || 1e9, v.currentTime + 5); }
+    else if (k === "arrowleft") { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5); }
+    else if (k === "m") d.querySelector(".cin .mu").click();
+    else if (k === "f") d.querySelector(".cin .fs").click();
+  });
 })();
 
 /* --- extras: emoji burst when someone reacts --- */
