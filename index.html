@@ -123,8 +123,6 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 .grid-v{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(220px,calc(50% - 8px)),1fr))}
 .grid-v.land{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
 .land .v{aspect-ratio:16/9}
-.rc{position:absolute;right:12px;bottom:14px;z-index:2;background:#0b0b14cc;backdrop-filter:blur(6px);color:#fff;border:1px solid #ffffff26;border-radius:999px;padding:4px 10px;font:600 12px Inter,sans-serif;white-space:pre;font-variant-numeric:tabular-nums}
-.rc[hidden]{display:none}
 .v{border-radius:24px;transition:box-shadow .25s}.v:hover{box-shadow:0 0 0 2px #ff4fd8,0 0 34px #8b5cff99}
 @media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
 .wa{right:max(18px,env(safe-area-inset-right,0px))}
@@ -430,16 +428,6 @@ function thumbFor(v){
   return v.id.replace("/upload/", "/upload/so_0,w_800,q_auto/").replace(/\.\w+$/, ".jpg");
 }
 
-const RC = {};
-function rcText(c){ return "\u2764\uFE0F " + c.like + "   \uD83D\uDD25 " + c.fire + "   \uD83D\uDC4F " + c.clap; }
-function rcPaint(){ document.querySelectorAll(".rc[data-k]").forEach(e => { const c = RC[e.dataset.k]; if (c) { e.textContent = rcText(c); e.hidden = false; } }); }
-function rcLoad(){
-  const ids = [...new Set(VIDEOS.filter(v => v.id).map(rxKey))];
-  if (!ids.length) return;
-  fetch("/api/react?v=" + encodeURIComponent(ids.join(",") + (ids.length < 2 ? "," : ""))).then(r => r.json()).then(j => {
-    if (j && j.all) { Object.assign(RC, j.all); rcPaint(); }
-  }).catch(() => {});
-}
 function draw(cat){
   [["tall",false],["land",true]].forEach(([box,wide]) => {
   const list = VIDEOS.filter(v => !!v.wide === wide && (cat === "All" || v.cat === cat));
@@ -451,13 +439,11 @@ function draw(cat){
     const cap = el("span","cap",v.title);
     cap.append(el("small","",v.id ? v.cat : "Coming soon"));
     b.append(el("span","play","▶"), cap);
-    if (v.id) { const rc = el("span","rc"); rc.dataset.k = rxKey(v); rc.hidden = true; b.append(rc); }
     b.onclick = () => open_(v);
     return b;
   }));
   reveal($("#" + box).children);
   });
-  rcPaint();
 }
 
 
@@ -536,11 +522,11 @@ function loadReactions(v){
 function rxSend(r, on, v){
   const box = $("#rx"), mine = rxMine(), c = box._c || { like: 0, fire: 0, clap: 0 };
   mine[r] = on; try { localStorage.setItem("tk_rx_" + rxId, JSON.stringify(mine)); } catch (e) {}
-  c[r] = Math.max(0, c[r] + (on ? 1 : -1)); rxPaint(c, mine); RC[rxId] = Object.assign({}, c); rcPaint();
+  c[r] = Math.max(0, c[r] + (on ? 1 : -1)); rxPaint(c, mine);
   track("video_reaction", { reaction: r, on: on, video_id: rxId });
   let name = ""; try { name = localStorage.getItem("tk_name") || ""; } catch (e) {}
   fetch("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: rxId, r, on, name, title: rxTitle }) })
-    .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); RC[rxId] = Object.assign({}, j.counts); rcPaint(); } }).catch(() => {});
+    .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); } }).catch(() => {});
 }
 let rxPending = null;
 document.querySelectorAll("#rx .rb[data-r]").forEach(b => b.onclick = () => {
@@ -564,7 +550,7 @@ $("#player").addEventListener("close", () => { $("#screen").replaceChildren(); $
   b.onclick = () => { document.querySelectorAll(".f").forEach(x => x.classList.toggle("on", x === b)); draw(c); track("filter_select", { category: c }); };
   $("#filters").append(b);
 });
-draw("All"); rcLoad();
+draw("All");
 $("#tick").textContent = "REELS ✦ SHORTS ✦ BRAND FILMS ✦ MUSIC VIDEOS ✦ PRODUCT SHOOTS ✦ EVENTS ✦ ".repeat(6);
 
 if (REVIEWS.length) {
