@@ -123,6 +123,19 @@ div.card:hover{transform:translateY(-6px) rotate(-1deg);border-color:var(--a)}
 .grid-v{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(220px,calc(50% - 8px)),1fr))}
 .grid-v.land{grid-template-columns:repeat(auto-fill,minmax(min(440px,100%),1fr))}
 .land .v{aspect-ratio:16/9}
+/* --- extras: tilt cards, cursor ring, reaction burst --- */
+.v{transform-style:preserve-3d;will-change:transform}
+.v.tilt{transition:box-shadow .25s,transform .12s ease-out}
+.v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
+.v.tilt:hover::after{opacity:1}
+#cur{position:fixed;left:0;top:0;z-index:2147483647;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;pointer-events:none;border:1.5px solid #fff;mix-blend-mode:difference;transition:width .2s,height .2s,margin .2s,background .2s,opacity .2s;display:flex;align-items:center;justify-content:center;font:700 11px Inter,sans-serif;letter-spacing:.14em;color:#000;opacity:0}
+#cur.show{opacity:1}
+#cur.big{width:44px;height:44px;margin:-22px 0 0 -22px}
+#cur.play{width:78px;height:78px;margin:-39px 0 0 -39px;background:#fff}
+@keyframes rxfly{0%{transform:translate(0,0) scale(.4) rotate(0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),-240px) scale(1.4) rotate(var(--rot));opacity:0}}
+.rxf{position:fixed;z-index:2147483647;pointer-events:none;font-size:26px;animation:rxfly 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@media (prefers-reduced-motion:reduce){#cur{display:none}.rxf{display:none}}
+
 .v{border-radius:24px;transition:box-shadow .25s}.v:hover{box-shadow:0 0 0 2px #ff4fd8,0 0 34px #8b5cff99}
 @media(prefers-reduced-motion:reduce){.ticker div{animation:none}}
 .wa{right:max(18px,env(safe-area-inset-right,0px))}
@@ -528,17 +541,55 @@ function rxSend(r, on, v){
   fetch("/api/react", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: rxId, r, on, name, title: rxTitle }) })
     .then(x => x.json()).then(j => { if (j && j.counts) { box._c = j.counts; rxPaint(j.counts, rxMine()); } }).catch(() => {});
 }
+
+/* --- extras: 3D tilt on video cards, cursor ring (desktop only) --- */
+(function(){
+  const fine = matchMedia("(hover:hover) and (pointer:fine)").matches, calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if (!fine || calm) return;
+  document.addEventListener("pointermove", e => {
+    const v = e.target.closest && e.target.closest(".v");
+    if (v) {
+      const r = v.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      v.classList.add("tilt"); v.style.setProperty("--mx", x * 100 + "%"); v.style.setProperty("--my", y * 100 + "%");
+      v.style.transform = "perspective(900px) rotateX(" + ((0.5 - y) * 9).toFixed(2) + "deg) rotateY(" + ((x - 0.5) * 11).toFixed(2) + "deg) scale(1.03)";
+    }
+  }, { passive: true });
+  document.addEventListener("pointerout", e => { const v = e.target.closest && e.target.closest(".v"); if (v && !v.contains(e.relatedTarget)) { v.style.transform = ""; } });
+  const c = document.createElement("div"); c.id = "cur"; document.body.append(c);
+  let x = 0, y = 0, tx = 0, ty = 0, on = false;
+  document.addEventListener("pointermove", e => {
+    tx = e.clientX; ty = e.clientY; if (!on) { x = tx; y = ty; on = true; c.classList.add("show"); }
+    const t = e.target.closest ? e.target.closest(".v,a,button,input,.f,[role=button]") : null;
+    const card = t && t.classList.contains("v") && !t.closest("dialog");
+    c.classList.toggle("play", !!card); c.classList.toggle("big", !!t && !card);
+    c.textContent = card ? "PLAY" : "";
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => { on = false; c.classList.remove("show"); });
+  (function loop(){ x += (tx - x) * 0.2; y += (ty - y) * 0.2; c.style.transform = "translate(" + x + "px," + y + "px)"; requestAnimationFrame(loop); })();
+})();
+/* --- extras: emoji burst when someone reacts --- */
+function rxBurst(btn){
+  if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const r = btn.getBoundingClientRect(), emo = btn.textContent.trim().split(" ")[0], host = $("#player");
+  for (let i = 0; i < 9; i++) {
+    const s = document.createElement("span"); s.className = "rxf"; s.textContent = emo;
+    s.style.left = r.left + r.width / 2 - 12 + "px"; s.style.top = r.top + "px";
+    s.style.setProperty("--dx", (Math.random() * 120 - 60).toFixed(0) + "px"); s.style.setProperty("--rot", (Math.random() * 60 - 30).toFixed(0) + "deg");
+    s.style.animationDelay = (i * 55) + "ms"; host.append(s); setTimeout(() => s.remove(), 1700 + i * 55);
+  }
+}
 let rxPending = null;
 document.querySelectorAll("#rx .rb[data-r]").forEach(b => b.onclick = () => {
   const r = b.dataset.r, on = !rxMine()[r];
   let asked = false; try { asked = localStorage.getItem("tk_name") !== null; } catch (e) { asked = true; }
   if (on && !asked) { rxPending = r; $("#rn").hidden = false; $("#rn-i").focus(); return; }
+  if (on) rxBurst(b);
   rxSend(r, on);
 });
 function rxName(save){
   const n = save ? $("#rn-i").value.trim().slice(0, 40) : "";
   try { localStorage.setItem("tk_name", n); } catch (e) {}
-  $("#rn").hidden = true; const r = rxPending; rxPending = null; if (r) rxSend(r, true);
+  $("#rn").hidden = true; const r = rxPending; rxPending = null; if (r) { const bb = document.querySelector("#rx [data-r=" + r + "]"); if (bb) rxBurst(bb); rxSend(r, true); }
 }
 $("#rn").addEventListener("submit", e => { e.preventDefault(); rxName(true); });
 $("#rn-s").onclick = () => rxName(false);
