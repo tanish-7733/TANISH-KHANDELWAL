@@ -145,6 +145,32 @@ dialog.cinema .cin-up button.go{background:linear-gradient(135deg,#ff4fd8,#4fc3f
 @keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--cx),var(--cy)) rotate(var(--cr));opacity:0}}
 .conf{position:fixed;z-index:2147483647;width:8px;height:12px;border-radius:2px;pointer-events:none;animation:conf 1.1s cubic-bezier(.1,.7,.3,1) forwards}
 @media (prefers-reduced-motion:reduce){.conf,.cin-heart{display:none}}
+
+#totop{position:fixed;right:18px;bottom:82px;z-index:6;width:48px;height:48px;border-radius:50%;border:0;background:#0b0b14e6;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .3s,transform .3s}
+#totop.on{opacity:1;pointer-events:auto;transform:none}
+#totop svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#totop circle{fill:none;stroke-width:3}
+#totop .bg{stroke:#ffffff26}#totop .fg{stroke:url(#tg);stroke-linecap:round}
+#totop b{font-size:18px;line-height:1}
+#dots{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:6;display:none;flex-direction:column;gap:14px}
+#dots a{position:relative;width:10px;height:10px;border-radius:50%;background:#ffffff40;transition:transform .2s,background .2s}
+#dots a.on{background:#ff4fd8;transform:scale(1.5)}
+#dots a span{position:absolute;right:20px;top:50%;transform:translateY(-50%);background:#0b0b14;color:#fff;border:1px solid #2c2c40;border-radius:8px;padding:3px 9px;font:600 12px Inter,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .2s}
+#dots a:hover span{opacity:1}
+@media(min-width:1000px) and (hover:hover){#dots{display:flex}}
+header h1 em{display:inline-block;position:relative}
+header h1 em:hover{animation:glitch .5s steps(2) 1}
+@keyframes glitch{0%{text-shadow:3px 0 #ff4fd8,-3px 0 #4fc3ff;transform:translate(0)}25%{text-shadow:-4px 0 #ff4fd8,4px 0 #4fc3ff;transform:translate(-2px,1px)}50%{text-shadow:3px 0 #4fc3ff,-3px 0 #ff4fd8;transform:translate(2px,-1px)}75%{text-shadow:-2px 0 #ff4fd8,2px 0 #4fc3ff;transform:translate(-1px,0)}100%{text-shadow:none;transform:none}}
+.clap{position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;background:#000c;animation:clapin .25s ease-out}
+@keyframes clapin{from{opacity:0}to{opacity:1}}
+.clap .bd{width:min(86vw,420px);background:#111;border:3px solid #fff;border-radius:10px;font:800 18px Inter,sans-serif;color:#fff;position:relative;padding:58px 22px 20px}
+.clap .arm{position:absolute;left:-3px;right:-3px;top:-3px;height:44px;border:3px solid #fff;border-radius:10px 10px 0 0;transform-origin:0 100%;background:repeating-linear-gradient(115deg,#fff 0 26px,#111 26px 52px);animation:clapshut 1.1s .35s cubic-bezier(.5,0,.8,.4) both}
+@keyframes clapshut{0%{transform:rotate(-26deg)}45%{transform:rotate(-26deg)}60%{transform:rotate(0)}100%{transform:rotate(0)}}
+.clap .bd p{margin:6px 0;display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ffffff30;padding-bottom:6px}
+.clap .bd p span{color:#d9ff3f}
+.clap .act{position:absolute;left:0;right:0;bottom:-64px;text-align:center;font:800 34px Inter,sans-serif;color:#d9ff3f;letter-spacing:.2em;opacity:0;animation:actpop .4s 1.3s both}
+@keyframes actpop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.clap .arm{animation:none;transform:none}}
 .v{transform-style:preserve-3d;will-change:transform}
 .v.tilt{transition:box-shadow .25s,transform .12s ease-out}
 .v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
@@ -313,7 +339,9 @@ header .w{will-change:transform,opacity}
 </form>
 </div></div></section>
 
-<footer><div class="w">© 2026 Tanish Khandelwal</div></footer>
+<footer><div class="w">© 2026 Tanish Khandelwal <span style="opacity:.45;margin-left:10px">psst… type “action”</span></div></footer>
+<button id="totop" aria-label="Back to top"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="tg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4fd8"/><stop offset="1" stop-color="#4fc3ff"/></linearGradient></defs><circle class="bg" cx="24" cy="24" r="21"/><circle class="fg" cx="24" cy="24" r="21" stroke-dasharray="132" stroke-dashoffset="132"/></svg><b>&#8593;</b></button>
+<nav id="dots" aria-label="Sections"></nav>
 <a class="btn wa" id="wa" target="_blank" rel="noopener">WhatsApp chat</a>
 <div class="sp" id="sp" hidden role="dialog" aria-modal="true" aria-labelledby="sp-title">
 <button class="sp-x" id="sp-x" aria-label="Close">✕</button>
@@ -652,6 +680,42 @@ function shareVideo(v, btn){
     else if (k === "arrowleft") { e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - 5); }
     else if (k === "m") d.querySelector(".cin .mu").click();
     else if (k === "f") d.querySelector(".cin .fs").click();
+  });
+})();
+
+/* --- extras: back-to-top ring, section dots, ticker speeds up when you scroll fast, "action" easter egg --- */
+(function(){
+  const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+  const tt = $("#totop"), fg = tt.querySelector(".fg");
+  let lastY = scrollY, lastT = performance.now(), rate = 1;
+  addEventListener("scroll", () => {
+    const max = document.documentElement.scrollHeight - innerHeight, p = max > 0 ? scrollY / max : 0;
+    fg.style.strokeDashoffset = 132 * (1 - p); tt.classList.toggle("on", scrollY > 600);
+    const now = performance.now(), v = Math.abs(scrollY - lastY) / Math.max(1, now - lastT); lastY = scrollY; lastT = now;
+    rate = Math.max(rate, Math.min(6, 1 + v * 2.2));
+  }, { passive: true });
+  tt.onclick = () => scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  const anim = !calm && $("#tick").getAnimations ? $("#tick").getAnimations()[0] : null;
+  if (anim) (function loop(){ rate += (1 - rate) * 0.04; anim.updatePlaybackRate(Math.max(1, rate)); requestAnimationFrame(loop); })();
+  const dots = $("#dots");
+  const links = [...document.querySelectorAll("nav a[href^='#']")].filter(a => document.querySelector(a.getAttribute("href")) && !a.classList.contains("btn"));
+  links.push({ getAttribute: () => "#contact", textContent: "Contact" });
+  const seen = new Set(), map = [];
+  links.forEach(a => { const id = a.getAttribute("href"); if (seen.has(id)) return; seen.add(id);
+    const d = el("a"); d.href = id; d.setAttribute("aria-label", a.textContent.trim()); d.append(el("span", "", a.textContent.trim())); dots.append(d); map.push([document.querySelector(id), d]); });
+  if ("IntersectionObserver" in window) {
+    const io = new IntersectionObserver(en => en.forEach(x => { if (x.isIntersecting) map.forEach(([s, d]) => d.classList.toggle("on", s === x.target)); }), { rootMargin: "-45% 0px -50% 0px" });
+    map.forEach(([s]) => io.observe(s));
+  }
+  let buf = "";
+  addEventListener("keydown", e => {
+    if (e.target.closest("input,textarea,select") || e.metaKey || e.ctrlKey || e.altKey || e.key.length !== 1) return;
+    buf = (buf + e.key.toLowerCase()).slice(-6);
+    if (buf !== "action" || document.querySelector(".clap")) return; buf = "";
+    const c = el("div", "clap"); c.setAttribute("role", "presentation");
+    c.innerHTML = '<div class="bd"><div class="arm"></div><p>PROD <span>TANISH KHANDELWAL</span></p><p>SCENE <span>01</span></p><p>TAKE <span>' + (1 + Math.floor(Math.random() * 9)) + '</span></p><p>ROLL <span>TK</span></p><div class="act">ACTION!</div></div>';
+    document.body.append(c); track("easter_egg_action");
+    const bye = () => c.remove(); c.onclick = bye; setTimeout(bye, 2800);
   });
 })();
 
