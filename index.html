@@ -80,9 +80,10 @@ dialog.cinema.pt{width:min(94vw,440px)}
 .cin-bar{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:26px 12px 10px;background:linear-gradient(transparent,#000c);color:#fff;font:600 12px Inter,sans-serif;transition:opacity .3s;font-variant-numeric:tabular-nums}
 .cin-in.play.idle .cin-bar{opacity:0}
 .cin-in.play.idle{cursor:none}
+dialog.cinema .cin-bar button.spd{width:auto;padding:0 8px;font:700 12px Inter,sans-serif}
 dialog.cinema .cin-bar button{position:static;width:34px;height:34px;border-radius:8px;background:none;color:#fff;font-size:16px;flex:none}
 .cin-seek{flex:1;min-width:0;accent-color:#fff;height:4px;cursor:pointer}
-@media(max-width:560px){.cin-bar{gap:6px;padding:20px 8px 6px}.cin-big{width:56px;height:56px}}
+@media(max-width:560px){.pipb{display:none}.cin-bar{gap:6px;padding:20px 8px 6px}.cin-big{width:56px;height:56px}}
 .rx{display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0b0b14;flex-wrap:wrap}
 .rx[hidden]{display:none}
 .rx .rb{position:static;width:auto;height:auto;border-radius:999px;padding:7px 14px;background:#1c1c2b;color:#fff;font:600 14px Inter,sans-serif;display:inline-flex;gap:7px;align-items:center;border:1px solid #2c2c40;transition:transform .15s,background .2s}
@@ -201,6 +202,7 @@ header h1 em:hover{animation:glitch .5s steps(2) 1}
 @media(hover:none){.cin:has(iframe) .cin-pad{display:flex}}
 @media (orientation:landscape) and (max-height:520px) and (hover:none){dialog.cinema .cin-pad{display:none!important}}
 .sbtn{border:1px solid var(--line);border-radius:99px;padding:6px 14px;font:700 13px Inter,sans-serif;background:transparent;color:var(--ink);cursor:pointer}
+#callcard{display:flex;flex-direction:column;gap:10px}
 .v{transform-style:preserve-3d;will-change:transform}
 .v.tilt{transition:box-shadow .25s,transform .12s ease-out}
 .v::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),#ffffff38,transparent 60%)}
@@ -360,6 +362,10 @@ header .w{will-change:transform,opacity}
 
 <section id="contact"><div class="w"><h2>Let's make something</h2><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">
 <div class="card"><h3>Talk directly</h3><p>Share your idea and timeline.</p><div class="row" style="margin-top:18px" id="links"></div></div>
+<div class="card" id="callcard"><h3>Book a call</h3><p>Pick a day and time (IST). I will confirm on WhatsApp.</p>
+<input id="cd" type="date" aria-label="Day"><select id="ct" aria-label="Time"><option>11:00 AM</option><option>12:00 PM</option><option>2:00 PM</option><option>4:00 PM</option><option>6:00 PM</option><option>8:00 PM</option></select>
+<input id="cn" placeholder="What is it about? (optional)" aria-label="Topic" maxlength="80">
+<div class="row"><button class="btn p" id="cb" type="button">Request this slot</button></div></div>
 <form class="card" id="form">
 <input name="Name" placeholder="Name" aria-label="Name" required>
 <input name="Company" placeholder="Company" aria-label="Company">
@@ -539,14 +545,14 @@ function draw(cat){
 
 function fmt(t){ t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); }
 function nextOf(v){ const list = VIDEOS.filter(x => x.id), i = list.findIndex(x => x.id === v.id); return list.length > 1 ? list[(i + 1) % list.length] : null; }
-let reelMode = false;
+let reelMode = false, resumeAt = 0;
 function closeFS(){ const d = document; if (d.fullscreenElement && d.exitFullscreen) d.exitFullscreen().catch(() => {}); }
 function cinema(v){
   const w = el("div"); w.className = "cin";
   w.innerHTML = '<div class="cin-h"><span class="cin-pill"></span><h3></h3></div>' +
     '<div class="cin-st"><div class="cin-in"><video playsinline preload="auto"></video><div class="cin-ld">LOADING FILM\u2026</div>' +
     '<button class="cin-big" aria-label="Play">\u25B6</button>' +
-    '<div class="cin-bar"><button class="pp" aria-label="Play or pause">\u25B6</button><span class="t">0:00</span><input class="cin-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="d">0:00</span><button class="mu" aria-label="Mute">\uD83D\uDD0A</button><button class="fs" aria-label="Fullscreen">\u26F6</button></div></div></div>';
+    '<div class="cin-bar"><button class="pp" aria-label="Play or pause">\u25B6</button><span class="t">0:00</span><input class="cin-seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="d">0:00</span><button class="spd" aria-label="Playback speed">1x</button><button class="pipb" aria-label="Picture in picture">&#10064;</button><button class="mu" aria-label="Mute">\uD83D\uDD0A</button><button class="fs" aria-label="Fullscreen">\u26F6</button></div></div></div>';
   w.querySelector("h3").textContent = v.title; w.querySelector(".cin-pill").textContent = "\u25CF " + String(v.badge || v.cat || "Film").toUpperCase();
   if (!(v.wide || v.crop)) w.querySelector(".cin-in").classList.add("pt");
   if (!v.crop) w.querySelector("video").style.objectFit = "contain";
@@ -568,7 +574,13 @@ function cinema(v){
     track("cinema_fallback");
   };
   vid.addEventListener("loadeddata", () => { ok = true; ld.classList.add("off"); });
-  vid.addEventListener("loadedmetadata", () => { dEl.textContent = fmt(vid.duration); });
+  vid.addEventListener("loadedmetadata", () => { dEl.textContent = fmt(vid.duration); if (resumeAt) { try { vid.currentTime = resumeAt; } catch (e) {} resumeAt = 0; } });
+  let sv = 0;
+  vid.addEventListener("timeupdate", () => { const n = Date.now(); if (n - sv < 2000 || !vid.duration) return; sv = n;
+    try { if (vid.currentTime > 5 && vid.currentTime < vid.duration - 6) localStorage.setItem("tk_resume", JSON.stringify({ k: rxKey(v), t: Math.floor(vid.currentTime), title: v.title })); else if (vid.currentTime >= vid.duration - 6) localStorage.removeItem("tk_resume"); } catch (e) {} });
+  const spdEl = q(".spd"), pipEl = q(".pipb"), speeds = [1, 1.5, 2, 0.5];
+  spdEl.onclick = () => { const i = (speeds.indexOf(vid.playbackRate) + 1) % speeds.length; vid.playbackRate = speeds[i]; spdEl.textContent = speeds[i] + "x"; };
+  if (document.pictureInPictureEnabled && vid.requestPictureInPicture) pipEl.onclick = () => { document.pictureInPictureElement ? document.exitPictureInPicture().catch(() => {}) : vid.requestPictureInPicture().catch(() => {}); }; else pipEl.remove();
   vid.addEventListener("error", fallback);
   const to = setTimeout(fallback, 9000); vid.addEventListener("loadeddata", () => clearTimeout(to));
   vid.addEventListener("play", () => { inn.classList.add("play"); ppEl.textContent = "\u275A\u275A"; wake(); });
@@ -859,6 +871,48 @@ function surprise(){
       const x = Math.max(-1, Math.min(1, e.gamma / 35)), y = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 35));
       hd.style.setProperty("--hx", (50 + x * 45) + "%"); hd.style.setProperty("--hy", (35 + y * 40) + "%");
     }, { passive: true });
+})();
+
+/* --- extras: voice commands, continue watching, book a call --- */
+(function(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const toast = t => { const s = el("div", "swhint", t); document.body.append(s); setTimeout(() => s.remove(), 3300); };
+  if (SR) {
+    const vb = el("button", "sbtn", "\uD83C\uDF99 Voice"); $("#filters").append(vb);
+    vb.onclick = () => {
+      const r = new SR(); r.lang = "en-IN"; r.interimResults = false; r.maxAlternatives = 3; toast("\uD83C\uDF99 Listening\u2026 say \u201Cplay travel reel\u201D or \u201Ccontact\u201D");
+      r.onresult = e => {
+        const said = Array.from(e.results[0]).map(a => a.transcript.toLowerCase()).join(" | "); track("voice_command", { said: said.slice(0, 80) });
+        const has = (...w) => w.some(x => said.includes(x)), go = id => { const t = document.querySelector(id); if (t) t.scrollIntoView({ behavior: "smooth" }); };
+        const vid = VIDEOS.filter(v => v.id).find(v => said.includes(v.title.toLowerCase()) || v.title.toLowerCase().split(" ").every(w => said.includes(w)));
+        if (vid) { toast("Playing " + vid.title); open_(vid); }
+        else if (has("surprise", "random", "shuffle")) surprise();
+        else if (has("whatsapp", "contact", "hire", "message")) { toast("Opening WhatsApp"); window.open("https://wa.me/" + ME.whatsapp, "_blank", "noopener"); }
+        else if (has("instagram")) window.open("https://instagram.com/" + ME.instagram, "_blank", "noopener");
+        else if (has("review", "kind words", "comment")) go("#reviews");
+        else if (has("service")) go("#services");
+        else if (has("brand")) go("#brands");
+        else if (has("work", "video", "reel", "portfolio")) go("#work");
+        else toast("Heard: \u201C" + said.split(" | ")[0] + "\u201D. Try a video name.");
+      };
+      r.onerror = () => toast("Mic not available. Allow microphone and try again.");
+      try { r.start(); } catch (e) {}
+    };
+  }
+  try {
+    const s = JSON.parse(localStorage.getItem("tk_resume") || "null"), v = s && VIDEOS.find(x => x.id && rxKey(x) === s.k);
+    if (v && s.t > 5) { const b = el("button", "sbtn", "\u25B6 Resume " + s.title + " \u00B7 " + fmt(s.t)); b.onclick = () => { resumeAt = s.t; track("resume_click"); open_(v); }; $("#filters").prepend(b); }
+  } catch (e) {}
+  const cd = $("#cd"), ct = $("#ct"), cb = $("#cb");
+  if (cd && cb) {
+    const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); cd.min = d.toISOString().slice(0, 10); cd.value = cd.min;
+    cb.onclick = () => {
+      if (!cd.value) { cd.focus(); return; }
+      const when = new Date(cd.value + "T12:00:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+      const text = "Hi Tanish, I'd like to book a call on " + when + " at " + ct.value + " (IST). Topic: " + ($("#cn").value.trim() || "a video project") + ".";
+      track("book_call"); const a = el("a"); a.href = "https://wa.me/" + ME.whatsapp + "?text=" + encodeURIComponent(text); a.target = "_blank"; a.rel = "noopener"; document.body.append(a); a.click(); a.remove();
+    };
+  }
 })();
 
 /* --- extras: confetti when someone taps a contact button --- */
